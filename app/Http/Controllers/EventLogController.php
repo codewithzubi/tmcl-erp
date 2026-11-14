@@ -26,7 +26,7 @@ class EventLogController extends Controller
             'module' => ['nullable', 'string'],
             'screen' => ['nullable', 'string'],
             'record_id' => ['nullable', 'string'],
-            'action' => ['nullable', Rule::in(['Create', 'Update', 'Delete', 'Approve', 'Reject', 'Login', 'Logout'])],
+            'action' => ['nullable', Rule::in(['Create', 'Update', 'Delete', 'Approve', 'Reject', 'Login', 'Logout', 'View', 'Download'])],
             'new_value' => ['nullable', 'string'],
             'ip_address' => ['nullable', 'string'],
             'device_info' => ['nullable', 'string'],

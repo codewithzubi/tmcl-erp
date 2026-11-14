@@ -6,6 +6,7 @@ use App\Http\Controllers\BonelessProcessingRecordController;
 use App\Http\Controllers\BotiProcessingRecordController;
 use App\Http\Controllers\CarcassWeightPieceController;
 use App\Http\Controllers\StorageTransferController;
+use App\Http\Controllers\CaptureEvidenceController;
 use App\Http\Controllers\CarcassWeightRecordController;
 use App\Http\Controllers\CartonController;
 use App\Http\Controllers\CustomerAttachmentController;
@@ -138,6 +139,8 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/carcass-weight-records/{carcass_weight_record}/lock', [CarcassWeightRecordController::class, 'lock']);
     Route::post('/carcass-weight-records/{carcass_weight_record}/unlock', [CarcassWeightRecordController::class, 'unlock']);
     Route::post('/carcass-weight-records/{carcass_weight_record}/approve', [CarcassWeightRecordController::class, 'approve']);
+    Route::apiResource('capture-evidence', CaptureEvidenceController::class)->only(['index', 'store', 'update', 'destroy']);
+    Route::get('/capture-evidence/{uuid}/file', [CaptureEvidenceController::class, 'file']);
     Route::get('/carcass-weight-pieces', [CarcassWeightPieceController::class, 'index']);
     Route::post('/carcass-weight-pieces', [CarcassWeightPieceController::class, 'store']);
     Route::put('/carcass-weight-pieces/{carcass_weight_piece}', [CarcassWeightPieceController::class, 'update']);

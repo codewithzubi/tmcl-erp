@@ -38,6 +38,17 @@ return [
             'report' => false,
         ],
 
+        // Camera evidence pictures — never public, served only through the
+        // authenticated /capture-evidence/{id}/file route. On Railway this
+        // points at a mounted Volume so files survive redeploys.
+        'evidence' => [
+            'driver' => 'local',
+            'root' => env('EVIDENCE_PATH', storage_path('app/evidence')),
+            'serve' => false,
+            'throw' => true,
+            'report' => false,
+        ],
+
         'public' => [
             'driver' => 'local',
             'root' => storage_path('app/public'),

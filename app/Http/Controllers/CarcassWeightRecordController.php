@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Controllers\Concerns\LogsEvents;
+use App\Models\CaptureEvidence;
 use App\Models\CarcassWeightRecord;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -25,6 +26,7 @@ class CarcassWeightRecordController extends Controller
         $data = $this->applyQuarterSplit($data);
 
         $record = CarcassWeightRecord::create($data);
+        CaptureEvidence::linkToRecord($record);
         $this->logEvent('Carcass Weight', 'Carcass Weight', $record->id, 'Create');
 
         return $record;
@@ -44,6 +46,7 @@ class CarcassWeightRecordController extends Controller
         $data = $request->validate($this->rules($carcassWeightRecord->id));
         $data = $this->applyQuarterSplit($data);
         $carcassWeightRecord->update($data);
+        CaptureEvidence::linkToRecord($carcassWeightRecord);
         $this->logEvent('Carcass Weight', 'Carcass Weight', $carcassWeightRecord->id, 'Update', json_encode($data));
 
         return $carcassWeightRecord;
