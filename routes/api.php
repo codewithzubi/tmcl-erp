@@ -158,6 +158,9 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::apiResource('meat-allocations', MeatAllocationController::class);
 
     // Cold Storage
+    // Before the resource route so 'adjust-batch' isn't read as a {storage_unit} id.
+    Route::post('/storage-units/adjust-batch', [StorageUnitController::class, 'adjustBatch']);
+    Route::post('/storage-units/{storageUnit}/adjust', [StorageUnitController::class, 'adjust']);
     Route::apiResource('storage-units', StorageUnitController::class);
     Route::apiResource('storage-sessions', StorageSessionController::class);
 
