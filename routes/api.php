@@ -52,6 +52,8 @@ use App\Http\Controllers\SlaughteringReportEntryController;
 use App\Http\Controllers\LoadingReportEntryController;
 use App\Http\Controllers\DeboningReportEntryController;
 use App\Http\Controllers\StorageSessionController;
+use App\Http\Controllers\DoctorController;
+use App\Http\Controllers\MeatCheckerController;
 use App\Http\Controllers\StorageUnitController;
 use App\Http\Controllers\SupplierAttachmentController;
 use App\Http\Controllers\SupplierContactPersonController;
@@ -162,6 +164,8 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/storage-units/adjust-batch', [StorageUnitController::class, 'adjustBatch']);
     Route::post('/storage-units/{storageUnit}/adjust', [StorageUnitController::class, 'adjust']);
     Route::apiResource('storage-units', StorageUnitController::class);
+    Route::apiResource('doctors', DoctorController::class);
+    Route::apiResource('meat-checkers', MeatCheckerController::class);
     Route::apiResource('storage-sessions', StorageSessionController::class);
 
     // Processing
