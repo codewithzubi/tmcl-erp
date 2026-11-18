@@ -13,6 +13,7 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         // Both check SYNC_ROLE per request; with SYNC_ROLE=off they pass straight through.
+        $middleware->appendToGroup('api', \App\Http\Middleware\MirrorReadOnly::class);
         $middleware->appendToGroup('api', \App\Http\Middleware\WrapWritesInTransaction::class);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\User;
+use App\Support\Sync\SyncRole;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
@@ -25,7 +26,9 @@ class AuthController extends Controller
 
         /** @var User $user */
         $user = Auth::user();
-        $user->forceFill(['last_login' => now()])->save();
+        if (! SyncRole::isMirror()) { // the online mirror never writes the users table
+            $user->forceFill(['last_login' => now()])->save();
+        }
 
         $token = $user->createToken($request->userAgent() ?? 'api-token')->plainTextToken;
 

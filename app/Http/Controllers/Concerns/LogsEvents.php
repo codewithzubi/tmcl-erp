@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Concerns;
 
 use App\Models\EventLog;
 use App\Models\User;
+use App\Support\Sync\SyncRole;
 use Illuminate\Support\Facades\Request as RequestFacade;
 
 // Shared by controllers that back a "Field History" viewer on their screen:
@@ -15,6 +16,11 @@ trait LogsEvents
     // else's email/password (see AuthorizesWithCredentials).
     protected function logEvent(string $module, string $screen, string|int|null $recordId, string $action, ?string $newValue = null, ?User $actor = null): void
     {
+        // The online mirror never creates rows in synced tables (ids come from the Local Server).
+        if (SyncRole::isMirror()) {
+            return;
+        }
+
         $actor ??= auth()->user();
 
         EventLog::create([
