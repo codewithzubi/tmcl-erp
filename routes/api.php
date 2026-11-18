@@ -67,6 +67,7 @@ use App\Http\Controllers\VeterinaryInspectionController;
 use Illuminate\Support\Facades\Route;
 
 Route::post('/login', [AuthController::class, 'login']);
+Route::post('/sync/receive', \App\Http\Controllers\SyncReceiveController::class); // key-checked, outside sanctum
 
 Route::middleware('auth:sanctum')->group(function () {
     Route::post('/logout', [AuthController::class, 'logout']);
