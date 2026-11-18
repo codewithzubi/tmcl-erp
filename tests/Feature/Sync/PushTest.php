@@ -107,6 +107,8 @@ class PushTest extends TestCase
         $down = false;
         $this->artisan('sync:push')->assertExitCode(0);
         $this->assertSame(0, $this->unsent());
+        // Once it went through, the old error no longer shows in Server Settings.
+        $this->assertNull($first->refresh()->last_error);
     }
 
     public function test_422_stays_blocked_on_that_line(): void

@@ -120,7 +120,7 @@ class SyncPush extends Command
         }
 
         $sentIds = array_values(array_filter(array_column($lines, 'id'), fn ($id) => $id <= (int) $appliedThrough));
-        SyncOutboxLine::whereIn('id', $sentIds)->update(['sent_at' => now()]); // sync: recorded (outbox bookkeeping, never synced)
+        SyncOutboxLine::whereIn('id', $sentIds)->update(['sent_at' => now(), 'last_error' => null]); // sync: recorded (outbox bookkeeping, never synced)
         foreach ($missingFiles as $id => $path) {
             SyncOutboxLine::where('id', $id)->update(['last_error' => "File missing on Local Server: {$path}"]); // sync: recorded (outbox bookkeeping, never synced)
         }
