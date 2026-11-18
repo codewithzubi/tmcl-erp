@@ -11,8 +11,10 @@ use Throwable;
 
 /**
  * On the sync source, a write request and its outbox lines commit or roll
- * back together. Error responses (4xx/5xx) roll back too, because the
- * router turns exceptions into responses before they reach this layer.
+ * back together. Server errors (5xx) roll back too, because the router
+ * turns exceptions into responses before they reach this layer. A 4xx is
+ * kept, as today: validation fails before any write, and a controller that
+ * logs then answers 422 (camera checksum Reject) keeps its log.
  */
 class WrapWritesInTransaction
 {
@@ -30,7 +32,7 @@ class WrapWritesInTransaction
             throw $e;
         }
 
-        if ($response->getStatusCode() >= 400) {
+        if ($response->getStatusCode() >= 500) {
             DB::rollBack();
         } else {
             DB::commit();

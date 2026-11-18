@@ -24,6 +24,12 @@ class SyncPush extends Command
 
     private const MAX_BATCHES_PER_RUN = 10;
 
+    // Lock outlives the run: no new batch starts after TIME_BUDGET, and one
+    // batch is at most 120 s, so the lock (1800 s) never expires mid-run.
+    private const LOCK_SECONDS = 1800;
+
+    private const TIME_BUDGET_SECONDS = 400;
+
     public function handle(): int
     {
         if (! SyncRole::isSource()) {
@@ -32,7 +38,7 @@ class SyncPush extends Command
             return self::SUCCESS;
         }
 
-        $lock = Cache::lock('sync-push', 600);
+        $lock = Cache::lock('sync-push', self::LOCK_SECONDS);
         if (! $lock->get()) {
             $this->info('Another push is running');
 
@@ -40,7 +46,8 @@ class SyncPush extends Command
         }
 
         try {
-            for ($i = 0; $i < self::MAX_BATCHES_PER_RUN; $i++) {
+            $started = microtime(true);
+            for ($i = 0; $i < self::MAX_BATCHES_PER_RUN && microtime(true) - $started < self::TIME_BUDGET_SECONDS; $i++) {
                 if (! $this->sendOneBatch()) {
                     break;
                 }

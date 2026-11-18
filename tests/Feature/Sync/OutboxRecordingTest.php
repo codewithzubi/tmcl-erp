@@ -105,6 +105,20 @@ class OutboxRecordingTest extends TestCase
         $this->assertCount(0, $this->lines());
     }
 
+    public function test_deliberate_4xx_after_a_write_keeps_the_write_like_today(): void
+    {
+        // e.g. camera checksum mismatch: the Reject event log is written, then 422 is returned
+        $this->signIn();
+        $this->postJson('/api/capture-evidence', [
+            'uuid' => '33333333-3333-4333-8333-333333333333', 'slaughter_id' => 'SL-1', 'capture_set_id' => 'set-1',
+            'captured_at' => '2026-11-18 10:00:00', 'source' => 'usb', 'mode' => 'manual',
+            'sha256' => str_repeat('0', 64), 'image' => base64_encode('not-the-hash'),
+        ])->assertStatus(422);
+
+        $this->assertDatabaseHas('event_logs', ['action' => 'Reject', 'screen' => 'Camera Evidence']);
+        $this->assertCount(1, $this->lines('event_logs'));
+    }
+
     public function test_request_that_errors_after_saving_leaves_no_line(): void
     {
         Route::middleware('api')->post('/api/_sync-test-fail', function () {

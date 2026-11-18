@@ -10,6 +10,6 @@ return [
     'retention_days' => 30,
     'never_synced' => [
         'personal_access_tokens', 'sessions', 'cache', 'cache_locks', 'jobs',
-        'job_batches', 'failed_jobs', 'password_reset_tokens', 'migrations', 'sync_outbox',
+        'job_batches', 'failed_jobs', 'password_reset_tokens', 'migrations', 'sync_outbox', 'sync_applied_lines',
     ],
 ];

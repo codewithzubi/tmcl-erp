@@ -163,4 +163,49 @@ class ReceiveTest extends TestCase
 
         $this->send([$line])->assertStatus(422);
     }
+
+    public function test_replayed_batch_after_lost_response_still_200(): void
+    {
+        // child upsert then parent delete in one batch; mirror applied it but the response was lost
+        Schema::disableForeignKeyConstraints();
+        DB::table('slaughter_records')->insert(['id' => 5, 'animal_code' => 'SL-5', 'animal_sequence_number' => 5,
+            'slaughter_date' => '2026-11-18', 'slaughter_operator' => 'op']);
+        Schema::enableForeignKeyConstraints();
+        $batch = [
+            ['id' => 10, 'table_name' => 'carcass_weight_records', 'record_id' => 3, 'operation' => 'upsert', 'payload' => [
+                'id' => 3, 'slaughter_record_id' => 5, 'hanging_weight' => 1, 'weight_date_time' => '2026-11-18 10:00:00',
+                'scale_id' => 's', 'left_hind_quarter' => 0, 'right_hind_quarter' => 0, 'left_fore_quarter' => 0,
+                'right_fore_quarter' => 0, 'final_carcass_weight' => 0]],
+            ['id' => 11, 'table_name' => 'slaughter_records', 'record_id' => 5, 'operation' => 'delete', 'payload' => null],
+        ];
+
+        $this->send($batch)->assertOk()->assertJson(['applied_through' => 11]);
+        $this->send($batch)->assertOk()->assertJson(['applied_through' => 11]);
+
+        $this->assertDatabaseCount('slaughter_records', 0);
+        $this->assertDatabaseCount('carcass_weight_records', 0);
+    }
+
+    public function test_strings_arrive_exactly_as_sent(): void
+    {
+        $line = $this->doctor(1, 'Dr A  ');
+        $line['payload']['phone_no'] = '';
+
+        $this->send([$line])->assertOk();
+
+        $row = DB::table('doctors')->where('id', 1)->first();
+        $this->assertSame('Dr A  ', $row->name);
+        $this->assertSame('', $row->phone_no);
+    }
+
+    public function test_error_message_does_not_carry_row_values(): void
+    {
+        $line = ['id' => 1, 'table_name' => 'users', 'record_id' => 9, 'operation' => 'upsert', 'payload' => [
+            'id' => 9, 'name' => 'U', 'email' => 'u@example.test', 'password' => '$2y$04$secrethashvalue', 'column_only_on_local' => 1]];
+
+        $res = $this->send([$line])->assertStatus(422);
+
+        $this->assertStringNotContainsString('secrethashvalue', $res->json('message'));
+        $this->assertStringNotContainsString('u@example.test', $res->json('message'));
+    }
 }
