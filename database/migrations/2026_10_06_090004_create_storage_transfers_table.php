@@ -23,7 +23,7 @@ return new class extends Migration
             // being shut down (breakdown) as part of this transfer.
             $table->timestamp('close_time')->nullable();
             $table->string('transferred_by')->nullable();
-            $table->timestamp('transferred_at');
+            $table->timestamp('transferred_at')->useCurrent();
             $table->timestamps();
         });
     }
