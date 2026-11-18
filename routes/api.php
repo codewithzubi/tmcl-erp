@@ -72,6 +72,7 @@ Route::post('/sync/receive', \App\Http\Controllers\SyncReceiveController::class)
 Route::middleware('auth:sanctum')->group(function () {
     Route::post('/logout', [AuthController::class, 'logout']);
     Route::get('/me', [AuthController::class, 'me']);
+    Route::get('/sync/status', \App\Http\Controllers\SyncStatusController::class);
     Route::post('/change-password', [AuthController::class, 'changePassword']);
 
     // Administration
