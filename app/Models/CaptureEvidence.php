@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\Sync\SyncOutbox;
 use Illuminate\Database\Eloquent\Model;
 
 class CaptureEvidence extends Model
@@ -39,9 +40,11 @@ class CaptureEvidence extends Model
         }
 
         $sets = static::whereIn('uuid', $uuids)->pluck('capture_set_id');
-        static::whereIn('capture_set_id', $sets)
+        $ids = static::whereIn('capture_set_id', $sets)
             ->where(fn ($q) => $q->whereNull('carcass_weight_record_id')->orWhere('carcass_weight_record_id', '!=', $record->id))
-            ->update(['carcass_weight_record_id' => $record->id]);
+            ->pluck('id')->all();
+        static::whereIn('id', $ids)->update(['carcass_weight_record_id' => $record->id]); // sync: recorded
+        SyncOutbox::recordRows('capture_evidence', $ids);
     }
 
     public function carcassWeightRecord()

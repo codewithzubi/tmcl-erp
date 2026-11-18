@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\Sync\SyncOutbox;
 use App\Models\Proposal;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -47,7 +48,11 @@ class ProposalController extends Controller
             $proposal->update($data);
 
             if ($lineItems !== null) {
-                $proposal->lineItems()->delete();
+                $oldIds = $proposal->lineItems()->pluck('id')->all();
+                $proposal->lineItems()->delete(); // sync: recorded
+                foreach ($oldIds as $oldId) {
+                    SyncOutbox::recordDelete('proposal_line_items', $oldId);
+                }
                 $proposal->lineItems()->createMany($lineItems);
             }
 

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\Sync\SyncOutbox;
 use App\Models\StorageSession;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -27,7 +28,8 @@ class StorageSessionController extends Controller
             $session = StorageSession::create($data);
 
             if ($session->status === 'Active') {
-                $session->storageUnit()->increment('occupied_kg', $session->product_weight);
+                $session->storageUnit()->increment('occupied_kg', $session->product_weight); // sync: recorded
+                SyncOutbox::recordRows('storage_units', [$session->storage_unit_id]);
             }
 
             return $session;
@@ -48,7 +50,8 @@ class StorageSessionController extends Controller
             $storageSession->update($data);
 
             if ($wasActive && $storageSession->status === 'Completed') {
-                $storageSession->storageUnit()->decrement('occupied_kg', $storageSession->product_weight);
+                $storageSession->storageUnit()->decrement('occupied_kg', $storageSession->product_weight); // sync: recorded
+                SyncOutbox::recordRows('storage_units', [$storageSession->storage_unit_id]);
             }
 
             return $storageSession;
@@ -58,7 +61,8 @@ class StorageSessionController extends Controller
     public function destroy(StorageSession $storageSession)
     {
         if ($storageSession->status === 'Active') {
-            $storageSession->storageUnit()->decrement('occupied_kg', $storageSession->product_weight);
+            $storageSession->storageUnit()->decrement('occupied_kg', $storageSession->product_weight); // sync: recorded
+            SyncOutbox::recordRows('storage_units', [$storageSession->storage_unit_id]);
         }
 
         $storageSession->delete();

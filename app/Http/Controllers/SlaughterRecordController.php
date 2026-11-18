@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\Sync\SyncOutbox;
 use App\Http\Controllers\Concerns\AuthorizesWithCredentials;
 use App\Http\Controllers\Concerns\LogsEvents;
 use App\Models\CarcassWeightRecord;
@@ -210,7 +211,9 @@ class SlaughterRecordController extends Controller
                 'offal_recoveries', 'veterinary_inspections', 'meat_deductions', 'storage_transfers',
                 'slaughtering_report_entries', 'boneless_processing_records', 'boti_processing_records',
             ] as $table) {
-                DB::table($table)->where('slaughter_record_id', $slaughterRecord->id)->update(['slaughter_record_id' => $target->id]);
+                $movedIds = DB::table($table)->where('slaughter_record_id', $slaughterRecord->id)->pluck('id')->all();
+                DB::table($table)->whereIn('id', $movedIds)->update(['slaughter_record_id' => $target->id]); // sync: recorded
+                SyncOutbox::recordRows($table, $movedIds);
             }
             $slaughterRecord->delete();
         });

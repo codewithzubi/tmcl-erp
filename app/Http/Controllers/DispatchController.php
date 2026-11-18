@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\Sync\SyncOutbox;
 use App\Models\Dispatch;
 use App\Models\StorageSession;
 use Illuminate\Http\Request;
@@ -27,7 +28,9 @@ class DispatchController extends Controller
             $dispatch = Dispatch::create($data);
 
             if ($dispatch->status === 'Dispatched') {
-                $dispatch->carton()->update(['status' => 'Dispatched']);
+                $cartonIds = $dispatch->carton()->pluck('id')->all();
+                $dispatch->carton()->update(['status' => 'Dispatched']); // sync: recorded
+                SyncOutbox::recordRows('cartons', $cartonIds);
                 $this->emptyChillerForLot($dispatch->lot_id);
             }
 
@@ -46,7 +49,9 @@ class DispatchController extends Controller
         $dispatch->update($data);
 
         if ($dispatch->status === 'Dispatched') {
-            $dispatch->carton()->update(['status' => 'Dispatched']);
+            $cartonIds = $dispatch->carton()->pluck('id')->all();
+            $dispatch->carton()->update(['status' => 'Dispatched']); // sync: recorded
+            SyncOutbox::recordRows('cartons', $cartonIds);
             $this->emptyChillerForLot($dispatch->lot_id);
         }
 
@@ -62,7 +67,8 @@ class DispatchController extends Controller
             ->get()
             ->each(function (StorageSession $session) {
                 $session->update(['status' => 'Completed', 'time_out' => now()]);
-                $session->storageUnit()->decrement('occupied_kg', $session->product_weight);
+                $session->storageUnit()->decrement('occupied_kg', $session->product_weight); // sync: recorded
+                SyncOutbox::recordRows('storage_units', [$session->storage_unit_id]);
             });
     }
 

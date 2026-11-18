@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\Sync\SyncOutbox;
 use App\Models\AppNotification;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -47,7 +48,9 @@ class NotificationController extends Controller
 
     public function markAllRead(Request $request)
     {
-        $this->visibleToCurrentUser(AppNotification::query())->update(['read' => true]);
+        $ids = $this->visibleToCurrentUser(AppNotification::query())->where('read', false)->pluck('id')->all();
+        AppNotification::whereIn('id', $ids)->update(['read' => true]); // sync: recorded
+        SyncOutbox::recordRows('app_notifications', $ids);
 
         return response()->noContent();
     }
