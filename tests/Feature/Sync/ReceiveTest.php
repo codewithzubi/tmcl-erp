@@ -105,7 +105,7 @@ class ReceiveTest extends TestCase
     {
         $this->send([$this->doctor(1, 'Dr A')], 'test-key', '2099_01_01_000000_future')
             ->assertStatus(409)
-            ->assertJson(['message' => 'Online server ka version alag hai — pehle online update karo']);
+            ->assertJson(['message' => 'The online server is on a different version — update the online server first']);
         $this->assertDatabaseCount('doctors', 0);
     }
 

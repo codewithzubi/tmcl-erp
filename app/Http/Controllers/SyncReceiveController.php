@@ -44,7 +44,7 @@ class SyncReceiveController extends Controller
         ]);
 
         if ($data['schema_version'] !== SchemaVersion::current()) {
-            return response()->json(['message' => 'Online server ka version alag hai — pehle online update karo'], 409);
+            return response()->json(['message' => 'The online server is on a different version — update the online server first'], 409);
         }
 
         // Check every line before touching anything.

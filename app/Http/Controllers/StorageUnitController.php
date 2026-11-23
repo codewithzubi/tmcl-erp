@@ -102,7 +102,7 @@ class StorageUnitController extends Controller
                     ->first();
                 if (! $unit) {
                     throw ValidationException::withMessages([
-                        'changes' => [sprintf('%s "%s" server par nahi mila.', $change['type'], trim($change['name']))],
+                        'changes' => [sprintf('%s "%s" was not found on the server.', $change['type'], trim($change['name']))],
                     ]);
                 }
                 $resolved[] = [$unit, (float) $change['delta_kg']];

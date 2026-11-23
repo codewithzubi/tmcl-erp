@@ -32,6 +32,11 @@ class EventLogController extends Controller
             'device_info' => ['nullable', 'string'],
         ]);
 
+        // The table needs module / screen / action. The app's automatic audit
+        // entries send no screen, so fill sensible values instead of failing.
+        $data['module'] = filled($data['module'] ?? null) ? $data['module'] : 'General';
+        $data['screen'] = filled($data['screen'] ?? null) ? $data['screen'] : $data['module'];
+        $data['action'] ??= 'Update';
         $data['ip_address'] ??= $request->ip();
         $data['device_info'] ??= $request->userAgent();
         $data['logged_at'] = now();

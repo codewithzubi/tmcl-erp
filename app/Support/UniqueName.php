@@ -22,7 +22,7 @@ class UniqueName
                 ->when($ignoreId, fn ($q) => $q->where('id', '!=', $ignoreId))
                 ->exists();
             if ($exists) {
-                $fail('Ye naam pehle se maujood hai.');
+                $fail('This name already exists.');
             }
         };
     }
