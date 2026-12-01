@@ -7,6 +7,7 @@ use App\Models\Customer;
 use App\Models\SlaughterRecord;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
+use App\Support\Numbering;
 
 class CustomerController extends Controller
 {
@@ -27,7 +28,7 @@ class CustomerController extends Controller
     public function store(Request $request)
     {
         $data = $request->validate($this->rules());
-        $data['customer_code'] ??= 'CUST-'.str_pad((string) (Customer::max('id') + 1), 4, '0', STR_PAD_LEFT);
+        $data['customer_code'] ??= Numbering::code('customer');
 
         return Customer::create($data);
     }

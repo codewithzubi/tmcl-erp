@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Lot;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
+use App\Support\Numbering;
 
 class LotController extends Controller
 {
@@ -25,7 +26,7 @@ class LotController extends Controller
             if (! empty($data['sales_order_id'])) {
                 $soPrefix = \App\Models\SalesOrder::find($data['sales_order_id'])?->sales_order_number ?? $soPrefix;
             }
-            $data['lot_code'] = $soPrefix.'-LOT-'.str_pad((string) (Lot::max('id') + 1), 3, '0', STR_PAD_LEFT);
+            $data['lot_code'] = $soPrefix.'-LOT-'.str_pad((string) Numbering::next('lot'), 3, '0', STR_PAD_LEFT);
         }
 
         $data['status'] ??= 'Open';

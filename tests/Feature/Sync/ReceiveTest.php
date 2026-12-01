@@ -124,12 +124,17 @@ class ReceiveTest extends TestCase
         $this->assertDatabaseCount('doctors', 0);
     }
 
-    public function test_bad_column_422_applies_nothing(): void
+    public function test_a_save_the_database_refuses_is_parked_and_the_rest_applies(): void
     {
         $bad = $this->doctor(2, 'Dr B');
         $bad['payload']['column_only_on_local'] = 'x';
-        $this->send([$this->doctor(1, 'Dr A'), $bad])->assertStatus(422)->assertJson(['line_id' => 2]);
-        $this->assertDatabaseCount('doctors', 0);
+        $this->send([$this->doctor(1, 'Dr A'), $bad, $this->doctor(3, 'Dr C')])
+            ->assertOk()->assertJson(['applied_through' => 3, 'parked' => 1]);
+
+        $this->assertEqualsCanonicalizing([1, 3], DB::table('doctors')->pluck('id')->map(fn ($v) => (int) $v)->all());
+        $conflict = DB::table('sync_conflicts')->first();
+        $this->assertSame(2, json_decode($conflict->lines, true)[0]['id']);
+        $this->assertStringContainsString('column_only_on_local', $conflict->reason);
     }
 
     public function test_evidence_file_written_when_checksum_matches(): void
@@ -203,9 +208,10 @@ class ReceiveTest extends TestCase
         $line = ['id' => 1, 'table_name' => 'users', 'record_id' => 9, 'operation' => 'upsert', 'payload' => [
             'id' => 9, 'name' => 'U', 'email' => 'u@example.test', 'password' => '$2y$04$secrethashvalue', 'column_only_on_local' => 1]];
 
-        $res = $this->send([$line])->assertStatus(422);
+        $this->send([$line])->assertOk()->assertJson(['parked' => 1]);
 
-        $this->assertStringNotContainsString('secrethashvalue', $res->json('message'));
-        $this->assertStringNotContainsString('u@example.test', $res->json('message'));
+        $reason = DB::table('sync_conflicts')->value('reason');
+        $this->assertStringNotContainsString('secrethashvalue', $reason);
+        $this->assertStringNotContainsString('u@example.test', $reason);
     }
 }

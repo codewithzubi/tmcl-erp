@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Packet;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
+use App\Support\Numbering;
 
 class PacketController extends Controller
 {
@@ -19,7 +20,7 @@ class PacketController extends Controller
     public function store(Request $request)
     {
         $data = $request->validate($this->rules());
-        $data['packet_number'] ??= 'PKT-'.str_pad((string) (Packet::max('id') + 1), 4, '0', STR_PAD_LEFT);
+        $data['packet_number'] ??= Numbering::code('packet');
 
         return Packet::create($data);
     }

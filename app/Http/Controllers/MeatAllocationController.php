@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\MeatAllocation;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
+use App\Support\Numbering;
 
 class MeatAllocationController extends Controller
 {
@@ -25,7 +26,7 @@ class MeatAllocationController extends Controller
     public function store(Request $request)
     {
         $data = $request->validate($this->rules());
-        $data['allocation_number'] ??= 'MA-'.str_pad((string) (MeatAllocation::max('id') + 1), 4, '0', STR_PAD_LEFT);
+        $data['allocation_number'] ??= Numbering::code('meat_allocation');
         $data['destination_department'] = self::PROCESSING_RULES[$data['product_type']];
 
         return MeatAllocation::create($data);

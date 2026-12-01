@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Grn;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
+use App\Support\Numbering;
 
 class GrnController extends Controller
 {
@@ -20,7 +21,7 @@ class GrnController extends Controller
     public function store(Request $request)
     {
         $data = $request->validate($this->rules());
-        $data['grn_number'] ??= 'GRN-'.str_pad((string) (Grn::max('id') + 1), 4, '0', STR_PAD_LEFT);
+        $data['grn_number'] ??= Numbering::code('grn');
 
         return Grn::create($data);
     }

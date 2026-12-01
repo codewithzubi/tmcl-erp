@@ -3,9 +3,9 @@
 namespace App\Http\Controllers;
 
 use App\Models\Doctor;
-use App\Support\NextCode;
 use App\Support\UniqueName;
 use Illuminate\Http\Request;
+use App\Support\Numbering;
 
 class DoctorController extends Controller
 {
@@ -18,7 +18,7 @@ class DoctorController extends Controller
     {
         $data = $request->validate($this->rules());
         $data['name'] = trim($data['name']);
-        $data['doctor_code'] = NextCode::for(Doctor::class, 'doctor_code', 'DOC');
+        $data['doctor_code'] = Numbering::code('doctor');
 
         return Doctor::create($data);
     }

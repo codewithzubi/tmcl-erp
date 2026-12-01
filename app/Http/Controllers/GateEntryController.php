@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\GateEntry;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
+use App\Support\Numbering;
 
 class GateEntryController extends Controller
 {
@@ -20,7 +21,7 @@ class GateEntryController extends Controller
     public function store(Request $request)
     {
         $data = $request->validate($this->rules());
-        $data['gate_entry_number'] ??= 'GATE-'.str_pad((string) (GateEntry::max('id') + 1), 4, '0', STR_PAD_LEFT);
+        $data['gate_entry_number'] ??= Numbering::code('gate_entry');
 
         return GateEntry::create($data);
     }

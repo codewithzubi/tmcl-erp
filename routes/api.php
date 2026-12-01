@@ -68,11 +68,14 @@ use Illuminate\Support\Facades\Route;
 
 Route::post('/login', [AuthController::class, 'login']);
 Route::post('/sync/receive', \App\Http\Controllers\SyncReceiveController::class); // key-checked, outside sanctum
+Route::post('/sync/blocks', \App\Http\Controllers\SyncBlocksController::class); // key-checked, outside sanctum (hub only)
+Route::post('/sync/pull', \App\Http\Controllers\SyncPullController::class); // key-checked, outside sanctum (hub only)
 
 Route::middleware('auth:sanctum')->group(function () {
     Route::post('/logout', [AuthController::class, 'logout']);
     Route::get('/me', [AuthController::class, 'me']);
     Route::get('/sync/status', \App\Http\Controllers\SyncStatusController::class);
+    Route::get('/data-version', \App\Http\Controllers\DataVersionController::class); // screens reload when this changes
     Route::post('/change-password', [AuthController::class, 'changePassword']);
 
     // Administration

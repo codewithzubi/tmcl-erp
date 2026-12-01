@@ -50,7 +50,7 @@ class NotificationController extends Controller
     {
         $ids = $this->visibleToCurrentUser(AppNotification::query())->where('read', false)->pluck('id')->all();
         AppNotification::whereIn('id', $ids)->update(['read' => true]); // sync: recorded
-        SyncOutbox::recordRows('app_notifications', $ids);
+        SyncOutbox::recordRows('app_notifications', $ids, ['read']);
 
         return response()->noContent();
     }

@@ -5,6 +5,8 @@ namespace App\Http\Controllers;
 use App\Models\BarnAllocation;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
+use App\Support\Numbering;
+use App\Support\NumberSeries;
 
 class BarnAllocationController extends Controller
 {
@@ -19,8 +21,12 @@ class BarnAllocationController extends Controller
     public function store(Request $request)
     {
         $data = $request->validate($this->rules());
-        $data['allocation_number'] ??= 'BA-'.str_pad((string) (BarnAllocation::max('id') + 1), 4, '0', STR_PAD_LEFT);
-        $data['batch_number'] ??= 'BATCH-'.str_pad((string) (BarnAllocation::max('id') + 1), 4, '0', STR_PAD_LEFT);
+        if (empty($data['allocation_number']) || empty($data['batch_number'])) {
+            // One number for both codes, as before (BA-0007 / BATCH-0007).
+            $n = Numbering::next('barn_allocation');
+            $data['allocation_number'] ??= NumberSeries::format('barn_allocation', $n);
+            $data['batch_number'] ??= 'BATCH-'.str_pad((string) $n, 4, '0', STR_PAD_LEFT);
+        }
 
         return BarnAllocation::create($data);
     }

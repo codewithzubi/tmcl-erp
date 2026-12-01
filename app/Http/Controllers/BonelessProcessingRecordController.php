@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\BonelessProcessingRecord;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
+use App\Support\Numbering;
 
 class BonelessProcessingRecordController extends Controller
 {
@@ -19,7 +20,7 @@ class BonelessProcessingRecordController extends Controller
     public function store(Request $request)
     {
         $data = $request->validate($this->rules());
-        $data['processing_number'] ??= 'BNL-'.str_pad((string) (BonelessProcessingRecord::max('id') + 1), 4, '0', STR_PAD_LEFT);
+        $data['processing_number'] ??= Numbering::code('boneless');
 
         return BonelessProcessingRecord::create($data);
     }

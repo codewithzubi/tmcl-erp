@@ -7,6 +7,7 @@ use App\Models\StorageSession;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use App\Support\Numbering;
 
 class StorageSessionController extends Controller
 {
@@ -22,14 +23,14 @@ class StorageSessionController extends Controller
     public function store(Request $request)
     {
         $data = $request->validate($this->rules());
-        $data['session_number'] ??= 'SESS-'.str_pad((string) (StorageSession::max('id') + 1), 4, '0', STR_PAD_LEFT);
+        $data['session_number'] ??= Numbering::code('storage_session');
 
         return DB::transaction(function () use ($data) {
             $session = StorageSession::create($data);
 
             if ($session->status === 'Active') {
                 $session->storageUnit()->increment('occupied_kg', $session->product_weight); // sync: recorded
-                SyncOutbox::recordRows('storage_units', [$session->storage_unit_id]);
+                SyncOutbox::recordDelta('storage_units', (int) $session->storage_unit_id, 'occupied_kg', (float) $session->product_weight);
             }
 
             return $session;
@@ -51,7 +52,7 @@ class StorageSessionController extends Controller
 
             if ($wasActive && $storageSession->status === 'Completed') {
                 $storageSession->storageUnit()->decrement('occupied_kg', $storageSession->product_weight); // sync: recorded
-                SyncOutbox::recordRows('storage_units', [$storageSession->storage_unit_id]);
+                SyncOutbox::recordDelta('storage_units', (int) $storageSession->storage_unit_id, 'occupied_kg', -(float) $storageSession->product_weight);
             }
 
             return $storageSession;
@@ -62,7 +63,7 @@ class StorageSessionController extends Controller
     {
         if ($storageSession->status === 'Active') {
             $storageSession->storageUnit()->decrement('occupied_kg', $storageSession->product_weight); // sync: recorded
-            SyncOutbox::recordRows('storage_units', [$storageSession->storage_unit_id]);
+            SyncOutbox::recordDelta('storage_units', (int) $storageSession->storage_unit_id, 'occupied_kg', -(float) $storageSession->product_weight);
         }
 
         $storageSession->delete();

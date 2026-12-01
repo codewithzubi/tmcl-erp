@@ -4,11 +4,12 @@ namespace App\Console\Commands;
 
 use App\Models\SyncOutboxLine;
 use App\Support\Sync\SchemaVersion;
+use App\Support\Sync\SyncBatch;
+use App\Support\Sync\SyncClockCheck;
 use App\Support\Sync\SyncRole;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
-use Illuminate\Support\Facades\Storage;
 use Throwable;
 
 /**
@@ -32,7 +33,7 @@ class SyncPush extends Command
 
     public function handle(): int
     {
-        if (! SyncRole::isSource()) {
+        if (! SyncRole::pushes()) {
             $this->info('SYNC_ROLE is not source — nothing to do.');
 
             return self::SUCCESS;
@@ -63,46 +64,15 @@ class SyncPush extends Command
     /** @return bool true when a batch went through and more may follow */
     private function sendOneBatch(): bool
     {
-        $candidates = SyncOutboxLine::whereNull('sent_at')->orderBy('id')->limit((int) config('sync.batch_lines'))->get();
-        if ($candidates->isEmpty()) {
+        // Lines of one save never split across two batches (see SyncBatch).
+        $batch = SyncBatch::take(SyncOutboxLine::whereNull('sent_at'));
+        $lines = $batch['lines'];
+        if ($lines === []) {
             return false;
         }
+        $missingFiles = $batch['missing'];
 
-        $maxBytes = (int) config('sync.batch_bytes');
-        $bytes = 0;
-        $lines = [];
-        $missingFiles = [];
-        foreach ($candidates as $line) {
-            $entry = [
-                'id' => $line->id,
-                'table_name' => $line->table_name,
-                'record_id' => $line->record_id,
-                'operation' => $line->operation,
-                'payload' => $line->payload === null ? null : json_decode($line->payload, true),
-            ];
-            $size = strlen((string) $line->payload);
-
-            if ($line->has_file && $line->operation === 'upsert') {
-                $path = (string) ($entry['payload']['file_path'] ?? '');
-                $disk = Storage::disk('evidence');
-                if ($path !== '' && $disk->exists($path)) {
-                    $content = $disk->get($path);
-                    $entry['file'] = ['path' => $path, 'base64' => base64_encode($content), 'sha256' => hash('sha256', $content)];
-                    $size += (int) (strlen($content) * 4 / 3);
-                } else {
-                    $missingFiles[$line->id] = $path;
-                }
-            }
-
-            if ($lines !== [] && $bytes + $size > $maxBytes) {
-                unset($missingFiles[$line->id]);
-                break;
-            }
-            $lines[] = $entry;
-            $bytes += $size;
-        }
-
-        $first = $candidates->first();
+        $first = SyncOutboxLine::findOrFail($lines[0]['id']);
         try {
             $response = Http::withHeaders(['X-Sync-Key' => (string) config('sync.key')])
                 ->acceptJson()
@@ -126,6 +96,7 @@ class SyncPush extends Command
             return false;
         }
 
+        SyncClockCheck::record($response->json('server_time'));
         $sentIds = array_values(array_filter(array_column($lines, 'id'), fn ($id) => $id <= (int) $appliedThrough));
         SyncOutboxLine::whereIn('id', $sentIds)->update(['sent_at' => now(), 'last_error' => null]); // sync: recorded (outbox bookkeeping, never synced)
         foreach ($missingFiles as $id => $path) {

@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Requirement;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
+use App\Support\Numbering;
 
 class RequirementController extends Controller
 {
@@ -19,7 +20,7 @@ class RequirementController extends Controller
     public function store(Request $request)
     {
         $data = $request->validate($this->rules());
-        $data['requirement_code'] ??= 'REQ-'.str_pad((string) (Requirement::max('id') + 1), 4, '0', STR_PAD_LEFT);
+        $data['requirement_code'] ??= Numbering::code('requirement');
 
         return Requirement::create($data);
     }

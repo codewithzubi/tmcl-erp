@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\SupplierSettlement;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
+use App\Support\Numbering;
 
 class SupplierSettlementController extends Controller
 {
@@ -20,7 +21,7 @@ class SupplierSettlementController extends Controller
     public function store(Request $request)
     {
         $data = $request->validate($this->rules());
-        $data['settlement_number'] ??= 'SETL-'.str_pad((string) (SupplierSettlement::max('id') + 1), 4, '0', STR_PAD_LEFT);
+        $data['settlement_number'] ??= Numbering::code('supplier_settlement');
         $data['total_settlement_amount'] = $data['agreed_rate_per_kg'] * $data['approved_meat_weight'];
 
         return SupplierSettlement::create($data);

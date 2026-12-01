@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\BotiProcessingRecord;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
+use App\Support\Numbering;
 
 class BotiProcessingRecordController extends Controller
 {
@@ -19,7 +20,7 @@ class BotiProcessingRecordController extends Controller
     public function store(Request $request)
     {
         $data = $request->validate($this->rules());
-        $data['processing_number'] ??= 'BOTI-'.str_pad((string) (BotiProcessingRecord::max('id') + 1), 4, '0', STR_PAD_LEFT);
+        $data['processing_number'] ??= Numbering::code('boti');
 
         return BotiProcessingRecord::create($data);
     }

@@ -7,6 +7,7 @@ use App\Models\SlaughterRecord;
 use App\Models\Supplier;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
+use App\Support\Numbering;
 
 class SupplierController extends Controller
 {
@@ -27,7 +28,7 @@ class SupplierController extends Controller
     public function store(Request $request)
     {
         $data = $request->validate($this->rules());
-        $data['supplier_code'] ??= 'SUP-'.str_pad((string) (Supplier::max('id') + 1), 4, '0', STR_PAD_LEFT);
+        $data['supplier_code'] ??= Numbering::code('supplier');
         $data['company_name'] ??= $data['supplier_name'];
         $data['city'] ??= 'N/A';
         $data['country'] ??= 'N/A';

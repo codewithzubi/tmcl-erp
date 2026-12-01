@@ -3,12 +3,12 @@
 namespace App\Http\Controllers;
 
 use App\Models\StorageUnit;
-use App\Support\NextCode;
 use App\Support\UniqueName;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
+use App\Support\Numbering;
 
 class StorageUnitController extends Controller
 {
@@ -33,12 +33,7 @@ class StorageUnitController extends Controller
         $data['name'] = trim($data['name']);
         $data['occupied_kg'] ??= 0;
         if (empty($data['unit_code'])) {
-            $data['unit_code'] = NextCode::for(
-                StorageUnit::class,
-                'unit_code',
-                self::CODE_PREFIX[$data['type']],
-                ['type' => $data['type']],
-            );
+            $data['unit_code'] = Numbering::code('storage_unit.'.$data['type']);
         }
 
         return StorageUnit::create($data);

@@ -81,9 +81,11 @@ class BypassWritesTest extends TestCase
             'storage_unit_id' => $unit, 'lot_id' => $lot, 'product_weight' => 250, 'time_in' => '2026-11-18 10:00:00', 'status' => 'Active',
         ])->assertCreated();
 
+        // the unit's kg travels as a +250 delta, so both sides' changes add up
         $line = $this->lines('storage_units')->last();
         $this->assertNotNull($line);
-        $this->assertEquals(250, json_decode($line->payload, true)['occupied_kg']);
+        $this->assertSame('delta', $line->operation);
+        $this->assertEquals(['column' => 'occupied_kg', 'delta' => 250], json_decode($line->payload, true));
     }
 
     public function test_proposal_update_records_deleted_line_items(): void
@@ -125,7 +127,9 @@ class BypassWritesTest extends TestCase
         $lines = $this->lines('capture_evidence');
         $this->assertEqualsCanonicalizing([$e1, $e2], $lines->pluck('record_id')->map(fn ($v) => (int) $v)->all());
         $this->assertEquals($recordId, json_decode($lines[0]->payload, true)['carcass_weight_record_id']);
-        $this->assertTrue((bool) $lines[0]->has_file);
+        // only the link changed: the picture file went with the new row, not again now
+        $this->assertSame(['carcass_weight_record_id'], json_decode($lines[0]->changed_columns, true));
+        $this->assertFalse((bool) $lines[0]->has_file);
     }
 
     public function test_mark_all_read_records_notifications(): void

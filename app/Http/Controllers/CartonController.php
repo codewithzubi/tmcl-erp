@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Carton;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
+use App\Support\Numbering;
 
 class CartonController extends Controller
 {
@@ -20,9 +21,11 @@ class CartonController extends Controller
     public function store(Request $request)
     {
         $data = $request->validate($this->rules());
-        $seq = Carton::max('id') + 1;
-        $data['carton_number'] ??= 'CTN-'.str_pad((string) $seq, 4, '0', STR_PAD_LEFT);
-        $data['barcode'] ??= 'TOMCL-'.(8800 + $seq).'-'.str_pad((string) $seq, 4, '0', STR_PAD_LEFT);
+        if (empty($data['carton_number']) || empty($data['barcode'])) {
+            $seq = Numbering::next('carton');
+            $data['carton_number'] ??= 'CTN-'.str_pad((string) $seq, 4, '0', STR_PAD_LEFT);
+            $data['barcode'] ??= 'TOMCL-'.(8800 + $seq).'-'.str_pad((string) $seq, 4, '0', STR_PAD_LEFT);
+        }
 
         return Carton::create($data);
     }

@@ -7,6 +7,7 @@ use App\Models\Proposal;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use App\Support\Numbering;
 
 class ProposalController extends Controller
 {
@@ -21,7 +22,7 @@ class ProposalController extends Controller
     public function store(Request $request)
     {
         $data = $request->validate($this->rules());
-        $data['proposal_number'] ??= 'PROP-'.str_pad((string) (Proposal::max('id') + 1), 4, '0', STR_PAD_LEFT);
+        $data['proposal_number'] ??= Numbering::code('proposal');
         $lineItems = $data['line_items'] ?? [];
         unset($data['line_items']);
 

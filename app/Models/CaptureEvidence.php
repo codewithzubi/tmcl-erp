@@ -44,7 +44,7 @@ class CaptureEvidence extends Model
             ->where(fn ($q) => $q->whereNull('carcass_weight_record_id')->orWhere('carcass_weight_record_id', '!=', $record->id))
             ->pluck('id')->all();
         static::whereIn('id', $ids)->update(['carcass_weight_record_id' => $record->id]); // sync: recorded
-        SyncOutbox::recordRows('capture_evidence', $ids);
+        SyncOutbox::recordRows('capture_evidence', $ids, ['carcass_weight_record_id']);
     }
 
     public function carcassWeightRecord()

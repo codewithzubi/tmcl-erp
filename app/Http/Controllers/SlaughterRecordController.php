@@ -12,6 +12,7 @@ use App\Models\SlaughterRecord;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use App\Support\Numbering;
 
 class SlaughterRecordController extends Controller
 {
@@ -32,14 +33,18 @@ class SlaughterRecordController extends Controller
         if (empty($data['animal_code']) || empty($data['animal_sequence_number'])) {
             if (!empty($data['lot_id'])) {
                 $lot = \App\Models\Lot::find($data['lot_id']);
-                // MAX(), not count() — count() drifts below the highest number
-                // ever assigned once any record has been deleted, producing a
-                // duplicate/already-used code instead of the true next one.
-                $seq = (SlaughterRecord::where('lot_id', $data['lot_id'])->max('animal_sequence_number') ?? 0) + 1;
+                // Animals of one lot: numbered inside the lot. With two-way sync the
+                // side that created the lot counts from 1, the other from 5001.
+                $lotId = (int) $data['lot_id'];
+                $seq = Numbering::scoped(
+                    'slaughter_lot', $lotId,
+                    fn (int $lo, int $hi) => (int) (SlaughterRecord::where('lot_id', $lotId)->whereBetween('animal_sequence_number', [$lo, $hi])->max('animal_sequence_number') ?? 0),
+                    fn (int $n) => SlaughterRecord::where('lot_id', $lotId)->where('animal_sequence_number', $n)->exists(),
+                );
                 $data['animal_sequence_number'] = $seq;
                 $data['animal_code'] ??= $lot->lot_code.'-'.str_pad((string) $seq, 3, '0', STR_PAD_LEFT);
             } else {
-                $seq = (SlaughterRecord::max('animal_sequence_number') ?? 0) + 1;
+                $seq = Numbering::next('slaughter');
                 $data['animal_sequence_number'] = $seq;
                 // DATE/BELT/SERIAL.NO — e.g. "16-sep-26/Belt-1/001". Serial
                 // keeps incrementing globally (not reset per day/belt), same
@@ -213,7 +218,7 @@ class SlaughterRecordController extends Controller
             ] as $table) {
                 $movedIds = DB::table($table)->where('slaughter_record_id', $slaughterRecord->id)->pluck('id')->all();
                 DB::table($table)->whereIn('id', $movedIds)->update(['slaughter_record_id' => $target->id]); // sync: recorded
-                SyncOutbox::recordRows($table, $movedIds);
+                SyncOutbox::recordRows($table, $movedIds, ['slaughter_record_id']);
             }
             $slaughterRecord->delete();
         });

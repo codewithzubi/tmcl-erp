@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\OffalRecovery;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
+use App\Support\Numbering;
 
 class OffalRecoveryController extends Controller
 {
@@ -19,7 +20,7 @@ class OffalRecoveryController extends Controller
     public function store(Request $request)
     {
         $data = $request->validate($this->rules());
-        $data['recovery_number'] ??= 'OR-'.str_pad((string) (OffalRecovery::max('id') + 1), 4, '0', STR_PAD_LEFT);
+        $data['recovery_number'] ??= Numbering::code('offal_recovery');
 
         return OffalRecovery::create($data);
     }

@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Shipment;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
+use App\Support\Numbering;
 
 class ShipmentController extends Controller
 {
@@ -19,7 +20,7 @@ class ShipmentController extends Controller
     public function store(Request $request)
     {
         $data = $request->validate($this->rules());
-        $data['shipment_number'] ??= 'SHP-'.str_pad((string) (Shipment::max('id') + 1), 4, '0', STR_PAD_LEFT);
+        $data['shipment_number'] ??= Numbering::code('shipment');
 
         return Shipment::create($data);
     }

@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\LivestockInspection;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
+use App\Support\Numbering;
 
 class LivestockInspectionController extends Controller
 {
@@ -19,7 +20,7 @@ class LivestockInspectionController extends Controller
     public function store(Request $request)
     {
         $data = $request->validate($this->rules());
-        $data['inspection_number'] ??= 'LI-'.str_pad((string) (LivestockInspection::max('id') + 1), 4, '0', STR_PAD_LEFT);
+        $data['inspection_number'] ??= Numbering::code('livestock_inspection');
 
         return LivestockInspection::create($data);
     }

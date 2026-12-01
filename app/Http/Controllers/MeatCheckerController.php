@@ -3,9 +3,9 @@
 namespace App\Http\Controllers;
 
 use App\Models\MeatChecker;
-use App\Support\NextCode;
 use App\Support\UniqueName;
 use Illuminate\Http\Request;
+use App\Support\Numbering;
 
 class MeatCheckerController extends Controller
 {
@@ -18,7 +18,7 @@ class MeatCheckerController extends Controller
     {
         $data = $request->validate($this->rules());
         $data['name'] = trim($data['name']);
-        $data['meat_checker_code'] = NextCode::for(MeatChecker::class, 'meat_checker_code', 'MC');
+        $data['meat_checker_code'] = Numbering::code('meat_checker');
 
         return MeatChecker::create($data);
     }

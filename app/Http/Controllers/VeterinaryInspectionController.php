@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\VeterinaryInspection;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
+use App\Support\Numbering;
 
 class VeterinaryInspectionController extends Controller
 {
@@ -19,7 +20,7 @@ class VeterinaryInspectionController extends Controller
     public function store(Request $request)
     {
         $data = $request->validate($this->rules());
-        $data['inspection_number'] ??= 'VI-'.str_pad((string) (VeterinaryInspection::max('id') + 1), 4, '0', STR_PAD_LEFT);
+        $data['inspection_number'] ??= Numbering::code('veterinary_inspection');
 
         return VeterinaryInspection::create($data);
     }

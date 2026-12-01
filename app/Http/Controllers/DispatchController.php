@@ -8,6 +8,7 @@ use App\Models\StorageSession;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use App\Support\Numbering;
 
 class DispatchController extends Controller
 {
@@ -22,7 +23,7 @@ class DispatchController extends Controller
     public function store(Request $request)
     {
         $data = $request->validate($this->rules());
-        $data['dispatch_number'] ??= 'DSP-'.str_pad((string) (Dispatch::max('id') + 1), 4, '0', STR_PAD_LEFT);
+        $data['dispatch_number'] ??= Numbering::code('dispatch');
 
         return DB::transaction(function () use ($data) {
             $dispatch = Dispatch::create($data);
@@ -30,7 +31,7 @@ class DispatchController extends Controller
             if ($dispatch->status === 'Dispatched') {
                 $cartonIds = $dispatch->carton()->pluck('id')->all();
                 $dispatch->carton()->update(['status' => 'Dispatched']); // sync: recorded
-                SyncOutbox::recordRows('cartons', $cartonIds);
+                SyncOutbox::recordRows('cartons', $cartonIds, ['status']);
                 $this->emptyChillerForLot($dispatch->lot_id);
             }
 
@@ -51,7 +52,7 @@ class DispatchController extends Controller
         if ($dispatch->status === 'Dispatched') {
             $cartonIds = $dispatch->carton()->pluck('id')->all();
             $dispatch->carton()->update(['status' => 'Dispatched']); // sync: recorded
-            SyncOutbox::recordRows('cartons', $cartonIds);
+            SyncOutbox::recordRows('cartons', $cartonIds, ['status']);
             $this->emptyChillerForLot($dispatch->lot_id);
         }
 
@@ -68,7 +69,7 @@ class DispatchController extends Controller
             ->each(function (StorageSession $session) {
                 $session->update(['status' => 'Completed', 'time_out' => now()]);
                 $session->storageUnit()->decrement('occupied_kg', $session->product_weight); // sync: recorded
-                SyncOutbox::recordRows('storage_units', [$session->storage_unit_id]);
+                SyncOutbox::recordDelta('storage_units', (int) $session->storage_unit_id, 'occupied_kg', -(float) $session->product_weight);
             });
     }
 

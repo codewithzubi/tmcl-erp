@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Support\Sync\SyncGroup;
 use App\Support\Sync\SyncRole;
 use Closure;
 use Illuminate\Http\Request;
@@ -20,16 +21,20 @@ class WrapWritesInTransaction
 {
     public function handle(Request $request, Closure $next): Response
     {
-        if (! SyncRole::isSource() || $request->isMethodSafe()) {
+        if (! SyncRole::recordsChanges() || $request->isMethodSafe()) {
             return $next($request);
         }
 
         DB::beginTransaction();
+        // Every outbox line of this request travels and applies as one group.
+        SyncGroup::begin();
         try {
             $response = $next($request);
         } catch (Throwable $e) {
             DB::rollBack();
             throw $e;
+        } finally {
+            SyncGroup::end();
         }
 
         if ($response->getStatusCode() >= 500) {
