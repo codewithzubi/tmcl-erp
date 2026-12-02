@@ -30,7 +30,7 @@ class CustomerController extends Controller
         $data = $request->validate($this->rules());
         $data['customer_code'] ??= Numbering::code('customer');
 
-        return Customer::create($data);
+        return Customer::create($this->fillEmpty($data, true));
     }
 
     public function show(Customer $customer)
@@ -44,7 +44,7 @@ class CustomerController extends Controller
     public function update(Request $request, Customer $customer)
     {
         $data = $request->validate($this->rules($customer->id));
-        $customer->update($data);
+        $customer->update($this->fillEmpty($data, false));
 
         return $customer;
     }
@@ -82,13 +82,38 @@ class CustomerController extends Controller
         return $slaughterCount + $carcassWeightCount;
     }
 
+    // Optional fields left empty arrive as null (ConvertEmptyStringsToNull), but
+    // these columns are NOT NULL in the database: store them as '' (or the
+    // default choice) so only the name is really required.
+    private const TEXT_NOT_NULL = ['company_name', 'contact_person', 'email', 'mobile', 'industry_type', 'customer_category', 'currency', 'payment_terms', 'billing_address', 'shipping_address', 'country', 'city'];
+
+    private const CHOICE_DEFAULTS = [
+        'customer_type' => 'Local',
+    ];
+
+    private function fillEmpty(array $data, bool $creating): array
+    {
+        foreach (self::TEXT_NOT_NULL as $col) {
+            if ($creating ? ! isset($data[$col]) : (array_key_exists($col, $data) && $data[$col] === null)) {
+                $data[$col] = '';
+            }
+        }
+        foreach (self::CHOICE_DEFAULTS as $col => $default) {
+            if ($creating ? ! isset($data[$col]) : (array_key_exists($col, $data) && $data[$col] === null)) {
+                $data[$col] = $default;
+            }
+        }
+
+        return $data;
+    }
+
     private function rules(?int $ignoreId = null): array
     {
         return [
             'customer_code' => ['nullable', 'string', 'max:255', Rule::unique('customers', 'customer_code')->ignore($ignoreId)],
             'customer_type' => ['nullable', Rule::in(['Local', 'International'])],
             'company_name' => ['nullable', 'string', 'max:255'],
-            'customer_name' => ['nullable', 'string', 'max:255'],
+            'customer_name' => ['required', 'string', 'max:255'],
             'contact_person' => ['nullable', 'string', 'max:255'],
             'designation' => ['nullable', 'string', 'max:255'],
             'email' => ['nullable', 'email'],

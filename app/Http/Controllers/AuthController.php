@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\AppNotification;
 use App\Models\User;
 use App\Support\Sync\SyncRole;
 use Illuminate\Http\Request;
@@ -67,7 +68,35 @@ class AuthController extends Controller
         }
 
         $user->forceFill(['password' => $data['new_password']])->save();
+        $this->tellAdmins($user);
 
         return response()->noContent();
+    }
+
+    /**
+     * A user changed their own password: every active admin (role with Full Access
+     * or Administration > Users) gets a notification. The password itself is never sent.
+     */
+    private function tellAdmins(User $user): void
+    {
+        $admins = User::query()
+            ->with('role')
+            ->where('id', '!=', $user->id)
+            ->get()
+            ->filter(function (User $u) {
+                $p = $u->role?->permissions ?? [];
+
+                return ($u->status ?? 'Active') === 'Active'
+                    && (! empty($p['fullAccess']) || ! empty($p['modules']['administration']['users']['view']));
+            });
+
+        foreach ($admins as $admin) {
+            AppNotification::create([
+                'user_id' => $admin->id,
+                'category' => 'Alert',
+                'title' => 'Password changed',
+                'description' => "{$user->name} ({$user->email}) changed their password on ".now()->format('Y-m-d H:i').'.',
+            ]);
+        }
     }
 }

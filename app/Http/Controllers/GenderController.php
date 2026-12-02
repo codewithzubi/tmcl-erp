@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Gender;
+use App\Support\UniqueName;
 use Illuminate\Http\Request;
 
 class GenderController extends Controller
@@ -26,7 +27,7 @@ class GenderController extends Controller
 
     public function update(Request $request, Gender $gender)
     {
-        $data = $request->validate($this->rules());
+        $data = $request->validate($this->rules($gender->id));
         $gender->update($data);
 
         return $gender;
@@ -39,10 +40,11 @@ class GenderController extends Controller
         return response()->noContent();
     }
 
-    private function rules(): array
+    private function rules(?int $ignoreId = null): array
     {
         return [
-            'name' => ['nullable', 'string', 'max:255'],
+            // Same name twice (any case / spaces) is refused, so a repeated upload adds nothing.
+            'name' => ['required', 'string', 'max:255', UniqueName::rule(Gender::class, $ignoreId)],
             'code' => ['nullable', 'string', 'max:50'],
         ];
     }

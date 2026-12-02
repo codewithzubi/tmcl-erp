@@ -53,6 +53,12 @@ class UserController extends Controller
             'picture' => ['nullable', 'string'],
         ]);
 
+        // A user without Users > Edit changing their own profile (see
+        // CheckRolePermission): never their own role, status, department or password.
+        if ($request->attributes->get('own_profile_only')) {
+            $data = array_intersect_key($data, array_flip(['name', 'username', 'email', 'phone', 'gender', 'picture']));
+        }
+
         if (! empty($data['password'])) {
             $data['password'] = bcrypt($data['password']);
         } else {

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Specie;
+use App\Support\UniqueName;
 use Illuminate\Http\Request;
 
 class SpecieController extends Controller
@@ -26,7 +27,7 @@ class SpecieController extends Controller
 
     public function update(Request $request, Specie $species)
     {
-        $data = $request->validate($this->rules());
+        $data = $request->validate($this->rules($species->id));
         $species->update($data);
 
         return $species;
@@ -39,10 +40,11 @@ class SpecieController extends Controller
         return response()->noContent();
     }
 
-    private function rules(): array
+    private function rules(?int $ignoreId = null): array
     {
         return [
-            'name' => ['nullable', 'string', 'max:255'],
+            // Same name twice (any case / spaces) is refused, so a repeated upload adds nothing.
+            'name' => ['required', 'string', 'max:255', UniqueName::rule(Specie::class, $ignoreId)],
             'code' => ['nullable', 'string', 'max:50'],
         ];
     }

@@ -71,7 +71,8 @@ Route::post('/sync/receive', \App\Http\Controllers\SyncReceiveController::class)
 Route::post('/sync/blocks', \App\Http\Controllers\SyncBlocksController::class); // key-checked, outside sanctum (hub only)
 Route::post('/sync/pull', \App\Http\Controllers\SyncPullController::class); // key-checked, outside sanctum (hub only)
 
-Route::middleware('auth:sanctum')->group(function () {
+// CheckRolePermission: saves/edits/deletes follow the Roles permission matrix (after login is known).
+Route::middleware(['auth:sanctum', \App\Http\Middleware\CheckRolePermission::class])->group(function () {
     Route::post('/logout', [AuthController::class, 'logout']);
     Route::get('/me', [AuthController::class, 'me']);
     Route::get('/sync/status', \App\Http\Controllers\SyncStatusController::class);

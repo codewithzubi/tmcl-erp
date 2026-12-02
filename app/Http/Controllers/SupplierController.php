@@ -35,7 +35,7 @@ class SupplierController extends Controller
         $data['currency'] ??= 'PKR';
         $data['status'] ??= 'Active';
 
-        return Supplier::create($data);
+        return Supplier::create($this->fillEmpty($data, true));
     }
 
     public function show(Supplier $supplier)
@@ -46,7 +46,7 @@ class SupplierController extends Controller
     public function update(Request $request, Supplier $supplier)
     {
         $data = $request->validate($this->rules($supplier->id));
-        $supplier->update($data);
+        $supplier->update($this->fillEmpty($data, false));
 
         return $supplier;
     }
@@ -87,13 +87,38 @@ class SupplierController extends Controller
         return $slaughterCount + $carcassWeightCount;
     }
 
+    // Optional fields left empty arrive as null (ConvertEmptyStringsToNull), but
+    // these columns are NOT NULL in the database: store them as '' (or the
+    // default choice) so only the name is really required.
+    private const TEXT_NOT_NULL = ['company_name', 'contact_person', 'cnic_or_registration_no', 'mobile', 'email', 'address', 'city', 'country', 'payment_terms', 'currency'];
+
+    private const CHOICE_DEFAULTS = [
+        'supplier_type' => 'Individual Farmer',
+    ];
+
+    private function fillEmpty(array $data, bool $creating): array
+    {
+        foreach (self::TEXT_NOT_NULL as $col) {
+            if ($creating ? ! isset($data[$col]) : (array_key_exists($col, $data) && $data[$col] === null)) {
+                $data[$col] = '';
+            }
+        }
+        foreach (self::CHOICE_DEFAULTS as $col => $default) {
+            if ($creating ? ! isset($data[$col]) : (array_key_exists($col, $data) && $data[$col] === null)) {
+                $data[$col] = $default;
+            }
+        }
+
+        return $data;
+    }
+
     private function rules(?int $ignoreId = null): array
     {
         return [
             'supplier_code' => ['nullable', 'string', 'max:255', Rule::unique('suppliers', 'supplier_code')->ignore($ignoreId)],
             'supplier_type' => ['nullable', 'string', 'max:255'],
             'company_name' => ['nullable', 'string', 'max:255'],
-            'supplier_name' => ['nullable', 'string', 'max:255'],
+            'supplier_name' => ['required', 'string', 'max:255'],
             'contact_person' => ['nullable', 'string', 'max:255'],
             'cnic_or_registration_no' => ['nullable', 'string', 'max:255'],
             'mobile' => ['nullable', 'string', 'max:11', 'regex:/^[0-9]+$/'],
