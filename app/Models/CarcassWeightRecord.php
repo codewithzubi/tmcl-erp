@@ -14,7 +14,7 @@ class CarcassWeightRecord extends Model
         'customer_id', 'supplier_id', 'chiller_name', 'blast_freezer_name', 'print_tags', 'cut_type',
         'piece_customers', 'piece_suppliers', 'piece_chillers', 'piece_chiller_in_times', 'piece_blast_freezers',
         'piece_blast_freezer_in_times', 'piece_freezers', 'piece_freezer_in_times', 'piece_photos',
-        'piece_weight_locks',
+        'piece_weight_locks', 'in_progress',
     ];
 
     protected $casts = [
@@ -22,6 +22,7 @@ class CarcassWeightRecord extends Model
         'manual_override' => 'boolean',
         'locked' => 'boolean',
         'photo_locked' => 'boolean',
+        'in_progress' => 'boolean',
         'piece_customers' => 'array',
         'piece_suppliers' => 'array',
         'piece_chillers' => 'array',

@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\AppNotification;
 use App\Models\User;
+use App\Support\DeviceLock;
 use App\Support\Sync\SyncRole;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -27,6 +28,10 @@ class AuthController extends Controller
 
         /** @var User $user */
         $user = Auth::user();
+        $user->loadMissing('role');
+        if ($refusal = DeviceLock::refusal($request, $user)) {
+            return response()->json(['message' => $refusal, 'code' => 'device_not_approved'], 403);
+        }
         if (! SyncRole::isMirror()) { // the online mirror never writes the users table
             $user->forceFill(['last_login' => now()])->save();
         }
@@ -48,7 +53,15 @@ class AuthController extends Controller
 
     public function me(Request $request)
     {
-        return $request->user()->load('role');
+        $user = $request->user()->load('role');
+        // A laptop removed (or the lock switched on) after sign-in: sign out.
+        if ($refusal = DeviceLock::refusal($request, $user)) {
+            $user->currentAccessToken()->delete();
+
+            return response()->json(['message' => $refusal, 'code' => 'device_not_approved'], 401);
+        }
+
+        return $user;
     }
 
     public function changePassword(Request $request)

@@ -31,6 +31,7 @@ class User extends Authenticatable
         'phone',
         'gender',
         'picture',
+        'device_lock',
     ];
 
     /**
@@ -54,6 +55,7 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'last_login' => 'datetime',
+            'device_lock' => 'boolean',
         ];
     }
 
@@ -65,6 +67,11 @@ class User extends Authenticatable
     public function eventLogs()
     {
         return $this->hasMany(EventLog::class);
+    }
+
+    public function devices()
+    {
+        return $this->hasMany(UserDevice::class);
     }
 
     public function notifications()

@@ -26,6 +26,7 @@ class UserController extends Controller
             'phone' => ['nullable', 'string', 'max:50'],
             'gender' => ['nullable', Rule::in(['Male', 'Female', 'Other'])],
             'picture' => ['nullable', 'string'],
+            'device_lock' => ['sometimes', 'boolean'],
         ]);
 
         $data['password'] = bcrypt($data['password']);
@@ -51,6 +52,7 @@ class UserController extends Controller
             'phone' => ['nullable', 'string', 'max:50'],
             'gender' => ['nullable', Rule::in(['Male', 'Female', 'Other'])],
             'picture' => ['nullable', 'string'],
+            'device_lock' => ['sometimes', 'boolean'],
         ]);
 
         // A user without Users > Edit changing their own profile (see

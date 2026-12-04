@@ -88,7 +88,10 @@ class CheckRolePermission
         // Everyone may edit their own profile (Edit Profile), but only the
         // harmless fields: UserController drops role, status, department and
         // password for such a request (password goes through /change-password).
-        if ($resource === 'users' && $action === 'edit' && ($segments[1] ?? null) === (string) $request->user()->id) {
+        // Only PUT users/{ownId} itself — never users/{ownId}/devices/… (a user
+        // must not approve their own laptop).
+        if ($resource === 'users' && $action === 'edit' && count($segments) === 2
+            && $request->isMethod('PUT') && $segments[1] === (string) $request->user()->id) {
             $request->attributes->set('own_profile_only', true);
 
             return $next($request);

@@ -81,6 +81,9 @@ Route::middleware(['auth:sanctum', \App\Http\Middleware\CheckRolePermission::cla
 
     // Administration
     Route::apiResource('roles', RoleController::class);
+    Route::get('/users/{user}/devices', [\App\Http\Controllers\UserDeviceController::class, 'index']);
+    Route::post('/users/{user}/devices/{device}/approve', [\App\Http\Controllers\UserDeviceController::class, 'approve']);
+    Route::post('/users/{user}/devices/{device}/remove', [\App\Http\Controllers\UserDeviceController::class, 'remove']);
     Route::apiResource('users', UserController::class);
     Route::apiResource('event-logs', EventLogController::class)->except('update');
     Route::get('/settings', [SystemSettingController::class, 'show']);

@@ -83,6 +83,9 @@ class CarcassWeightRecordController extends Controller
     // update()'s "locked records can't be edited" guard on purpose.
     public function approve(CarcassWeightRecord $carcassWeightRecord)
     {
+        if ($carcassWeightRecord->in_progress) {
+            return response()->json(['message' => 'This animal is still being weighed. Finish the weighing session (Save) first.'], 422);
+        }
         $carcassWeightRecord->update(['supervisor_approval' => 'Approved']);
         $this->logEvent('Carcass Weight', 'Carcass Weight', $carcassWeightRecord->id, 'Approve', 'Approved');
 
@@ -146,6 +149,7 @@ class CarcassWeightRecordController extends Controller
             'piece_freezer_in_times' => ['nullable', 'array'],
             'piece_photos' => ['nullable', 'array'],
             'piece_weight_locks' => ['nullable', 'array'],
+            'in_progress' => ['sometimes', 'boolean'],
         ];
     }
 }
