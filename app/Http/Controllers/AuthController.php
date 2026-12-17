@@ -44,6 +44,36 @@ class AuthController extends Controller
         ]);
     }
 
+    // Dec 2026 — the desktop login screen's Server Settings: before a laptop
+    // switches to another server address, someone allowed to change Server
+    // Settings types their email and password, checked by THAT server (which
+    // also proves the address is right). No token is created and the laptop
+    // lock is not involved — this only answers "is this person allowed?".
+    public function serverSettingsCheck(Request $request)
+    {
+        $data = $request->validate([
+            'email' => ['required', 'email'],
+            'password' => ['required', 'string'],
+        ]);
+
+        $user = User::with('role')->where('email', $data['email'])->first();
+        if (! $user || ! Hash::check($data['password'], $user->password)) {
+            throw ValidationException::withMessages(['email' => ['The email or password is incorrect.']]);
+        }
+        if ($user->status === 'Inactive') {
+            throw ValidationException::withMessages(['email' => ['This user account is inactive.']]);
+        }
+
+        $permissions = $user->role?->permissions;
+        $page = $permissions['modules']['setups']['server-settings'] ?? [];
+        $allowed = ! $permissions || ! empty($permissions['fullAccess']) || ! empty($page['view']) || ! empty($page['edit']);
+        if (! $allowed) {
+            abort(403, "{$user->name} is not allowed to change Server Settings.");
+        }
+
+        return response()->json(['ok' => true, 'name' => $user->name]);
+    }
+
     public function logout(Request $request)
     {
         $request->user()->currentAccessToken()->delete();

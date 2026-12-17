@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use App\Models\BarnAllocation;
+use App\Models\BonelessBatch;
 use App\Models\BonelessProcessingRecord;
 use App\Models\BotiProcessingRecord;
 use App\Models\Carton;
@@ -64,6 +65,20 @@ class NumberSeries
             'livestock_inspection' => $plain(LivestockInspection::class, 'inspection_number', 'LI-', 50),
             'veterinary_inspection' => $plain(VeterinaryInspection::class, 'inspection_number', 'VI-', 50),
             'boneless' => $plain(BonelessProcessingRecord::class, 'processing_number', 'BNL-', 50),
+            // 15 Dec 2026 — Boneless ID: B-01, B-02 … (B-100 after B-99).
+            'boneless_batch' => ['model' => BonelessBatch::class, 'column' => 'code', 'prefix' => 'B-', 'pad' => 2,
+                'packet' => 20, 'where' => [['code', 'like', 'B-%']], 'also' => []],
+            // 15 Dec 2026 — the other Further Processing screens: BT-01, MAP-01, VC-01, FC-01.
+            'boti_batch' => ['model' => BonelessBatch::class, 'column' => 'code', 'prefix' => 'BT-', 'pad' => 2,
+                'packet' => 20, 'where' => [['code', 'like', 'BT-%']], 'also' => []],
+            'map_batch' => ['model' => BonelessBatch::class, 'column' => 'code', 'prefix' => 'MAP-', 'pad' => 2,
+                'packet' => 20, 'where' => [['code', 'like', 'MAP-%']], 'also' => []],
+            'vacuum_carcass_batch' => ['model' => BonelessBatch::class, 'column' => 'code', 'prefix' => 'VC-', 'pad' => 2,
+                'packet' => 20, 'where' => [['code', 'like', 'VC-%']], 'also' => []],
+            'frozen_carcass_batch' => ['model' => BonelessBatch::class, 'column' => 'code', 'prefix' => 'FC-', 'pad' => 2,
+                'packet' => 20, 'where' => [['code', 'like', 'FC-%']], 'also' => []],
+            'carton_shipment' => ['model' => \App\Models\CartonShipment::class, 'column' => 'code', 'prefix' => 'SH-', 'pad' => 3,
+                'packet' => 20, 'where' => [], 'also' => []],
             'boti' => $plain(BotiProcessingRecord::class, 'processing_number', 'BOTI-', 50),
             'offal_recovery' => $plain(OffalRecovery::class, 'recovery_number', 'OR-', 50),
             'meat_allocation' => $plain(MeatAllocation::class, 'allocation_number', 'MA-', 50),

@@ -28,6 +28,25 @@ class AppServiceProvider extends ServiceProvider
         // is announced to other open screens only after it was committed.
         $this->app['router']->prependMiddlewareToGroup('api', \App\Http\Middleware\BumpDataVersion::class);
 
+        // Innermost (after WrapWritesInTransaction): bell notifications are
+        // written inside the request's transaction.
+        $this->app['router']->pushMiddlewareToGroup('api', \App\Http\Middleware\FlushNotifications::class);
+
+        // 15 Dec 2026 — bell notifications (written by FlushNotifications at
+        // the end of the request; sync copies rows without these events).
+        \App\Models\CarcassWeightRecord::saved(function ($record) {
+            \App\Support\Notify::approvalMayHaveChanged((int) $record->slaughter_record_id);
+            if ($record->wasChanged('slaughter_record_id')) {
+                \App\Support\Notify::approvalMayHaveChanged((int) $record->getOriginal('slaughter_record_id'));
+            }
+        });
+        \App\Models\CarcassWeightRecord::deleted(fn ($record) => \App\Support\Notify::approvalMayHaveChanged((int) $record->slaughter_record_id));
+        \App\Models\SlaughterRecord::updated(function ($slaughter) {
+            if ($slaughter->wasChanged('processing_status')) {
+                \App\Support\Notify::slaughterStatusChanged($slaughter, (string) $slaughter->getOriginal('processing_status'), (string) $slaughter->processing_status);
+            }
+        });
+
         // Two-way sync keeps the sides' ids apart: the factory gives new rows ids
         // from its own range; a row in the wrong range is refused (checked before
         // the outbox line is written; a refusal rolls the request back).

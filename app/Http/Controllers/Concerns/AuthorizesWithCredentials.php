@@ -14,7 +14,9 @@ use Illuminate\Validation\ValidationException;
 // allowed, otherwise modules[module][page].custom[actionKey].
 trait AuthorizesWithCredentials
 {
-    protected function authorizeWithCredentials(Request $request, string $module, string $page, string $actionKey): User
+    // $standardAction: $actionKey is one of the page's own switches (view /
+    // add / edit / delete) instead of a custom action — e.g. Delete (Dec 2026).
+    protected function authorizeWithCredentials(Request $request, string $module, string $page, string $actionKey, bool $standardAction = false): User
     {
         $data = $request->validate([
             'authorizer_email' => ['required', 'email'],
@@ -39,7 +41,9 @@ trait AuthorizesWithCredentials
         $permissions = $user->role?->permissions;
         $allowed = ! $permissions
             || ! empty($permissions['fullAccess'])
-            || ! empty($permissions['modules'][$module][$page]['custom'][$actionKey]);
+            || ($standardAction
+                ? ! empty($permissions['modules'][$module][$page][$actionKey])
+                : ! empty($permissions['modules'][$module][$page]['custom'][$actionKey]));
 
         if (! $allowed) {
             abort(403, "{$user->name} does not have permission for this action.");

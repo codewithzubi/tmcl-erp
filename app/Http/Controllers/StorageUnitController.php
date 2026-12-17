@@ -32,6 +32,7 @@ class StorageUnitController extends Controller
         $data = $request->validate($this->rules($request));
         $data['name'] = trim($data['name']);
         $data['occupied_kg'] ??= 0;
+        $data['capacity_kg'] ??= 0;
         if (empty($data['unit_code'])) {
             $data['unit_code'] = Numbering::code('storage_unit.'.$data['type']);
         }
@@ -48,6 +49,9 @@ class StorageUnitController extends Controller
     {
         $data = $request->validate($this->rules($request, $storageUnit->id));
         $data['name'] = trim($data['name']);
+        if (! isset($data['capacity_kg'])) {
+            unset($data['capacity_kg']); // keeps the old value
+        }
         $storageUnit->update($data);
 
         return $storageUnit;
@@ -131,7 +135,10 @@ class StorageUnitController extends Controller
                 'required', 'string', 'max:255',
                 UniqueName::rule(StorageUnit::class, $ignoreId, ['type' => (string) $request->input('type')]),
             ],
-            'capacity_kg' => ['required', 'numeric', 'min:0'],
+            // Client list 8-12-2026 point 39 — capacity is no longer set or
+            // checked anywhere; the column stays (old data, older apps) and is
+            // still accepted when an older app sends it.
+            'capacity_kg' => ['nullable', 'numeric', 'min:0'],
             'occupied_kg' => ['nullable', 'numeric', 'min:0'],
             'min_temp' => ['nullable', 'numeric'],
             'max_temp' => ['nullable', 'numeric'],

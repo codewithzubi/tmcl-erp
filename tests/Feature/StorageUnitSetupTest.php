@@ -68,10 +68,22 @@ class StorageUnitSetupTest extends TestCase
         $this->assertEquals(6000, (float) \App\Models\StorageUnit::find($id)->capacity_kg);
     }
 
-    public function test_type_and_name_and_capacity_required(): void
+    public function test_type_and_name_required(): void
     {
         $this->postJson('/api/storage-units', [])
             ->assertStatus(422)
-            ->assertJsonValidationErrors(['type', 'name', 'capacity_kg']);
+            ->assertJsonValidationErrors(['type', 'name'])
+            ->assertJsonMissingValidationErrors(['capacity_kg']);
+    }
+
+    // Client list 8-12-2026 point 39 — no capacity in the setups any more.
+    public function test_saved_without_capacity_and_old_value_kept(): void
+    {
+        $id = $this->postJson('/api/storage-units', ['type' => 'Chiller', 'name' => 'No cap'])->assertCreated()->json('id');
+        $this->assertEquals(0, (float) \App\Models\StorageUnit::find($id)->capacity_kg);
+
+        $old = $this->createUnit('Freezer', 'Old one', 7000)->json('id');
+        $this->putJson("/api/storage-units/{$old}", ['type' => 'Freezer', 'name' => 'Old one renamed'])->assertOk();
+        $this->assertEquals(7000, (float) \App\Models\StorageUnit::find($old)->capacity_kg);
     }
 }

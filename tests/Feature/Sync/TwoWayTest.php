@@ -119,6 +119,40 @@ class TwoWayTest extends TestCase
         $this->assertEquals(30, CarcassWeightRecord::findOrFail(3)->left_hind_quarter);
     }
 
+    // Dec 2026 — deleting an animal only hides it (deleted_at). That must
+    // reach the other server as an ordinary change of the row, never as a
+    // real delete, so both keep it and both hide it.
+    public function test_deleted_animal_travels_as_a_hidden_row_not_a_delete(): void
+    {
+        $this->carcass(3);
+        config(['sync.id_offset' => 1_000_000_000, 'sync.role' => 'factory']);
+        User::factory()->create(['email' => 'boss@test.local', 'password' => \Illuminate\Support\Facades\Hash::make('pw-boss')]);
+        Sanctum::actingAs(User::factory()->create());
+        DB::table('sync_outbox')->delete(); // sync: recorded (test)
+
+        $this->deleteJson('/api/carcass-weight-records/3', ['reason' => 'weighed twice',
+            'authorizer_email' => 'boss@test.local', 'authorizer_password' => 'pw-boss'])->assertNoContent();
+
+        $lines = DB::table('sync_outbox')->where('table_name', 'carcass_weight_records')->get();
+        $this->assertCount(1, $lines);
+        $this->assertSame('upsert', $lines[0]->operation);
+        $this->assertContains('deleted_at', json_decode($lines[0]->changed_columns, true));
+        $payload = json_decode($lines[0]->payload, true);
+        $this->assertNotNull($payload['deleted_at']);
+
+        // The hub receives that line: the row stays, hidden.
+        DB::table('carcass_weight_records')->where('id', 3)->update(['deleted_at' => null, 'delete_reason' => null]); // sync: recorded (test)
+        config(['sync.role' => 'hub']);
+        $line = ['id' => 1, 'table_name' => 'carcass_weight_records', 'record_id' => 3, 'operation' => 'upsert',
+            'payload' => $payload, 'changed_columns' => json_decode($lines[0]->changed_columns, true), 'changed_at' => $lines[0]->changed_at];
+        $this->postJson('/api/sync/receive', ['schema_version' => SchemaVersion::current(), 'lines' => [$line]], ['X-Sync-Key' => 'test-key'])->assertOk();
+
+        $this->assertNotNull(DB::table('carcass_weight_records')->where('id', 3)->value('deleted_at'));
+        // Its version comes along as it is (not one more on this side).
+        $this->assertSame($payload['version'], (int) DB::table('carcass_weight_records')->where('id', 3)->value('version'));
+        $this->assertNull(CarcassWeightRecord::find(3));
+    }
+
     // ---- hub: /sync/pull ----------------------------------------------------
 
     public function test_pull_endpoint_gives_lines_after_the_cursor_and_marks_earlier_ones_sent(): void

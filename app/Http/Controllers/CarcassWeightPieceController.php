@@ -15,6 +15,8 @@ class CarcassWeightPieceController extends Controller
     public function index(Request $request)
     {
         return CarcassWeightPiece::query()
+            // Pieces of a deleted animal are hidden with it (deleted_at).
+            ->whereHas('carcassWeightRecord')
             ->when($request->filled('carcass_weight_record_id'), fn ($q) => $q->where('carcass_weight_record_id', $request->carcass_weight_record_id))
             ->latest()
             ->get();

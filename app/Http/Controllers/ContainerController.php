@@ -11,8 +11,10 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 // 20 Oct feedback, point 12 — containers are only ever created as a series
-// (generate), then opened/closed; a container can be deleted only while
-// nothing has been transferred into it.
+// (generate); a container can be deleted only while nothing has been
+// transferred into it. 15 Dec 2026 — a planned (target) weight, and the
+// status (Pending / Processing / Exported) follows the meat unless an
+// authorised user sets it by hand.
 class ContainerController extends Controller
 {
     use LogsEvents;
@@ -29,6 +31,7 @@ class ContainerController extends Controller
             'container_date' => ['required', 'date'],
             'count' => ['required', 'integer', 'min:1', 'max:200'],
             'start_serial' => ['required', 'integer', 'min:1'],
+            'planned_weight' => ['nullable', 'numeric', 'min:0', 'max:9999999'],
         ]);
 
         $vendor = strtoupper(trim($data['vendor']));
@@ -41,6 +44,7 @@ class ContainerController extends Controller
                 'vendor' => $vendor,
                 'container_date' => $date->toDateString(),
                 'serial' => $serial,
+                'planned_weight' => $data['planned_weight'] ?? null,
             ];
         }
 
@@ -63,15 +67,34 @@ class ContainerController extends Controller
 
     public function update(Request $request, Container $container)
     {
+        // status: a status set by hand, or null/"" = Automatic.
         $data = $request->validate([
-            'status' => ['required', Rule::in(['Open', 'Closed'])],
+            'planned_weight' => ['sometimes', 'nullable', 'numeric', 'min:0', 'max:9999999'],
+            'status' => ['sometimes', 'nullable', Rule::in(Container::STATUSES)],
         ]);
 
-        $container->update([
-            'status' => $data['status'],
-            'closed_at' => $data['status'] === 'Closed' ? now() : null,
-        ]);
-        $this->logEvent('Container Management', 'Containers', $container->id, 'Update', "{$container->name} {$data['status']}");
+        $changes = [];
+        if (array_key_exists('planned_weight', $data)) {
+            $changes['planned_weight'] = $data['planned_weight'];
+        }
+        if (array_key_exists('status', $data)) {
+            $changes['status'] = $data['status'] ?: null;
+            $changes['closed_at'] = $changes['status'] === 'Exported' ? ($container->closed_at ?? now()) : null;
+        }
+        $old = ['planned_weight' => $container->planned_weight, 'status' => $container->status];
+        $container->update($changes);
+
+        $parts = [];
+        if ($container->wasChanged('planned_weight')) {
+            $fmt = fn ($v) => $v === null ? 'none' : number_format((float) $v, 2).' kg';
+            $parts[] = 'Planned weight '.$fmt($old['planned_weight']).' → '.$fmt($container->planned_weight);
+        }
+        if ($container->wasChanged('status')) {
+            $parts[] = 'Status '.($old['status'] ?: 'Automatic').' → '.($container->status ?: 'Automatic');
+        }
+        if ($parts !== []) {
+            $this->logEvent('Container Management', 'Containers', $container->id, 'Update', $container->name.': '.implode('; ', $parts));
+        }
 
         return $container;
     }

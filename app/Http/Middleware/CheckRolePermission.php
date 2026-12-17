@@ -41,6 +41,15 @@ class CheckRolePermission
         'species' => [['setups', 'specie'], ['setups', 'master-upload'], ['slaughter', 'slaughter']],
         'genders' => [['setups', 'gender'], ['setups', 'master-upload'], ['slaughter', 'slaughter']],
         'containers' => [['containers', 'containers']],
+        // 15 Dec 2026 — Boneless IDs and cartons (Unlock also needs "Unlock Carton", checked in the controller).
+        // Boti / MAP / Vacuum & Frozen Carcass screens use the same IDs and cartons; the controller checks the screen's own page.
+        'boneless-batches' => [['boneless-processing', 'boneless-processing'], ['boti-processing', 'boti-processing'], ['departments', 'map'], ['departments', 'vacuum-carcass'], ['departments', 'frozen-carcass']],
+        'boneless-cartons' => [['boneless-processing', 'boneless-processing'], ['boti-processing', 'boti-processing'], ['departments', 'map'], ['departments', 'vacuum-carcass'], ['departments', 'frozen-carcass']],
+        'tag-templates' => [['setups', 'carton-tag-templates']],
+        // Cartons are sent on from the Boneless screen or Meat Transfer, and shipped from Loading.
+        'carton-moves' => [['meat-transfer', 'meat-transfer'], ['boneless-processing', 'boneless-processing'], ['boti-processing', 'boti-processing'], ['departments', 'map'], ['departments', 'vacuum-carcass'], ['departments', 'frozen-carcass']],
+        // Load / change / cancel = Shipments page; Dispatch = Dispatch page (checked again in the controller).
+        'carton-shipments' => [['shipment', 'shipments'], ['shipment', 'dispatch']],
     ];
 
     // Only Delete is checked for these (they are created and changed from
@@ -57,7 +66,7 @@ class CheckRolePermission
     ];
 
     // POST to a sub-action (approve, lock, merge, generate, ...) changes a record.
-    private const CREATE_ROUTES = ['containers/generate'];
+    private const CREATE_ROUTES = ['containers/generate', 'carcass-weight-records/signed-add'];
 
     public function handle(Request $request, Closure $next): Response
     {
@@ -109,6 +118,10 @@ class CheckRolePermission
         }
         if ($request->isMethod('POST')) {
             $path = implode('/', $segments);
+
+            if (preg_match('#^boneless-batches/\d+/cartons$#', $path)) {
+                return 'add'; // a new carton
+            }
 
             return count($segments) === 1 || in_array($path, self::CREATE_ROUTES, true) ? 'add' : 'edit';
         }

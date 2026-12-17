@@ -67,6 +67,9 @@ use App\Http\Controllers\VeterinaryInspectionController;
 use Illuminate\Support\Facades\Route;
 
 Route::post('/login', [AuthController::class, 'login']);
+// Login screen > Server Settings: checks an administrator's email/password on the
+// server being switched to (no token is made). Throttled against guessing.
+Route::post('/server-settings/check', [AuthController::class, 'serverSettingsCheck'])->middleware('throttle:10,1');
 Route::post('/sync/receive', \App\Http\Controllers\SyncReceiveController::class); // key-checked, outside sanctum
 Route::post('/sync/blocks', \App\Http\Controllers\SyncBlocksController::class); // key-checked, outside sanctum (hub only)
 Route::post('/sync/pull', \App\Http\Controllers\SyncPullController::class); // key-checked, outside sanctum (hub only)
@@ -77,6 +80,7 @@ Route::middleware(['auth:sanctum', \App\Http\Middleware\CheckRolePermission::cla
     Route::get('/me', [AuthController::class, 'me']);
     Route::get('/sync/status', \App\Http\Controllers\SyncStatusController::class);
     Route::get('/data-version', \App\Http\Controllers\DataVersionController::class); // screens reload when this changes
+    Route::get('/bundle', \App\Http\Controllers\BundleController::class); // 12 Dec 2026: many lists in one request
     Route::post('/change-password', [AuthController::class, 'changePassword']);
 
     // Administration
@@ -142,14 +146,31 @@ Route::middleware(['auth:sanctum', \App\Http\Middleware\CheckRolePermission::cla
 
     // Slaughter -> Carcass Weight -> Veterinary Inspection -> Meat Deduction
     Route::apiResource('slaughter-records', SlaughterRecordController::class);
+    Route::put('/slaughter-records/{slaughterRecord}/supplier-target', [SlaughterRecordController::class, 'supplierTarget']);
+    Route::post('/slaughter-records/{slaughterRecord}/add-option', [SlaughterRecordController::class, 'addOption']);
     Route::post('/slaughter-records/{slaughterRecord}/reopen', [SlaughterRecordController::class, 'reopen']);
+    Route::get('/slaughter-records/{slaughterRecord}/close-check', [SlaughterRecordController::class, 'closeCheck']);
     Route::post('/slaughter-records/{slaughterRecord}/transfer-tags', [SlaughterRecordController::class, 'transferTags']);
     Route::post('/slaughter-records/{slaughterRecord}/merge', [SlaughterRecordController::class, 'merge']);
     Route::apiResource('offal-recoveries', OffalRecoveryController::class);
+    // Dec 2026 — before apiResource, so "deleted" / "bulk-delete" are not read as a record id.
+    Route::get('/carcass-weight-records/data-check', [CarcassWeightRecordController::class, 'dataCheck']);
+    Route::get('/carcass-weight-records/manifest', [CarcassWeightRecordController::class, 'manifest']); // 15 Dec 2026: ids + fingerprints
+    Route::get('/carcass-weight-records/deleted', [CarcassWeightRecordController::class, 'deleted']);
+    Route::post('/carcass-weight-records/bulk-delete', [CarcassWeightRecordController::class, 'bulkDestroy']);
+    Route::post('/carcass-weight-records/hook-fix', [CarcassWeightRecordController::class, 'hookFix']);
+    Route::post('/carcass-weight-records/signed-add', [CarcassWeightRecordController::class, 'storeSigned']);
+    Route::post('/carcass-weight-records/approve-many', [CarcassWeightRecordController::class, 'approveMany']);
+    Route::post('/carcass-weight-records/{id}/restore', [CarcassWeightRecordController::class, 'restore'])->whereNumber('id');
     Route::apiResource('carcass-weight-records', CarcassWeightRecordController::class);
     Route::post('/carcass-weight-records/{carcass_weight_record}/lock', [CarcassWeightRecordController::class, 'lock']);
     Route::post('/carcass-weight-records/{carcass_weight_record}/unlock', [CarcassWeightRecordController::class, 'unlock']);
     Route::post('/carcass-weight-records/{carcass_weight_record}/approve', [CarcassWeightRecordController::class, 'approve']);
+    Route::post('/carcass-weight-records/{carcass_weight_record}/unlock-piece', [CarcassWeightRecordController::class, 'unlockPiece']);
+    Route::post('/carcass-weight-records/{carcass_weight_record}/edit-piece', [CarcassWeightRecordController::class, 'editPiece']);
+    Route::post('/carcass-weight-records/{carcass_weight_record}/reject-piece', [CarcassWeightRecordController::class, 'rejectPiece']);
+    Route::post('/carcass-weight-records/{carcass_weight_record}/minus-piece', [CarcassWeightRecordController::class, 'minusPiece']);
+    Route::post('/carcass-weight-records/{carcass_weight_record}/undo-reject', [CarcassWeightRecordController::class, 'undoReject']);
     Route::apiResource('capture-evidence', CaptureEvidenceController::class)->only(['index', 'store', 'update', 'destroy']);
     Route::get('/capture-evidence/{uuid}/file', [CaptureEvidenceController::class, 'file']);
     Route::get('/carcass-weight-pieces', [CarcassWeightPieceController::class, 'index']);
@@ -179,6 +200,24 @@ Route::middleware(['auth:sanctum', \App\Http\Middleware\CheckRolePermission::cla
 
     // Processing
     Route::apiResource('boneless-processing-records', BonelessProcessingRecordController::class);
+    // 15 Dec 2026 — Boneless IDs (B-01 …) and their cartons.
+    Route::apiResource('boneless-batches', \App\Http\Controllers\BonelessBatchController::class)->only(['index', 'store', 'update', 'destroy']);
+    Route::post('boneless-batches/{bonelessBatch}/cartons', [\App\Http\Controllers\BonelessBatchController::class, 'addCarton']);
+    Route::put('boneless-cartons/{bonelessCarton}', [\App\Http\Controllers\BonelessBatchController::class, 'updateCarton']);
+    Route::post('boneless-cartons/{bonelessCarton}/lock', [\App\Http\Controllers\BonelessBatchController::class, 'lockCarton']);
+    Route::post('boneless-cartons/{bonelessCarton}/unlock', [\App\Http\Controllers\BonelessBatchController::class, 'unlockCarton']);
+    Route::delete('boneless-cartons/{bonelessCarton}', [\App\Http\Controllers\BonelessBatchController::class, 'destroyCarton']);
+    Route::get('carton-stock', [\App\Http\Controllers\CartonMovementController::class, 'stock']);
+    Route::get('carton-movements', [\App\Http\Controllers\CartonMovementController::class, 'movements']);
+    Route::post('carton-moves', [\App\Http\Controllers\CartonMovementController::class, 'move']);
+    Route::get('carton-shipments', [\App\Http\Controllers\CartonMovementController::class, 'shipments']);
+    Route::post('carton-shipments', [\App\Http\Controllers\CartonMovementController::class, 'ship']);
+    Route::put('carton-shipments/{cartonShipment}', [\App\Http\Controllers\CartonMovementController::class, 'updateShipment']);
+    Route::post('carton-shipments/{cartonShipment}/cartons', [\App\Http\Controllers\CartonMovementController::class, 'addToShipment']);
+    Route::delete('carton-shipments/{cartonShipment}/cartons/{bonelessCarton}', [\App\Http\Controllers\CartonMovementController::class, 'removeFromShipment']);
+    Route::post('carton-shipments/{cartonShipment}/dispatch', [\App\Http\Controllers\CartonMovementController::class, 'dispatchShipment']);
+    Route::delete('carton-shipments/{cartonShipment}', [\App\Http\Controllers\CartonMovementController::class, 'cancelShipment']);
+    Route::apiResource('tag-templates', \App\Http\Controllers\TagTemplateController::class)->only(['index', 'store', 'update', 'destroy']);
     Route::apiResource('boti-processing-records', BotiProcessingRecordController::class);
 
     // Packaging

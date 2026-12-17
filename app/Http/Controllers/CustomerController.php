@@ -33,6 +33,15 @@ class CustomerController extends Controller
         return Customer::create($this->fillEmpty($data, true));
     }
 
+    /** Client list 8-12-2026 point 15 — a customer added by name only (details later in Setups > Customer). */
+    public static function createByName(string $name): Customer
+    {
+        return Customer::create((new self)->fillEmpty([
+            'customer_name' => $name,
+            'customer_code' => Numbering::code('customer'),
+        ], true));
+    }
+
     public function show(Customer $customer)
     {
         return $customer->load([

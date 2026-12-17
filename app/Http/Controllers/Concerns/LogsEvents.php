@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Concerns;
 
 use App\Models\EventLog;
 use App\Models\User;
+use App\Support\Notify;
 use App\Support\Sync\SyncRole;
 use Illuminate\Support\Facades\Request as RequestFacade;
 
@@ -35,5 +36,10 @@ trait LogsEvents
             'device_info' => RequestFacade::userAgent(),
             'logged_at' => now(),
         ]);
+
+        // 15 Dec 2026 — anything deleted also goes to the admins' bell.
+        if ($action === 'Delete') {
+            Notify::deleted($module, $screen, $recordId !== null ? (string) $recordId : null, $newValue, $actor);
+        }
     }
 }

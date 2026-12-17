@@ -8,6 +8,7 @@ use App\Models\Supplier;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use App\Support\Numbering;
+use App\Support\UniqueName;
 
 class SupplierController extends Controller
 {
@@ -27,7 +28,8 @@ class SupplierController extends Controller
 
     public function store(Request $request)
     {
-        $data = $request->validate($this->rules());
+        $data = $request->validate($this->rules(null, true));
+        $data['supplier_name'] = trim($data['supplier_name']);
         $data['supplier_code'] ??= Numbering::code('supplier');
         $data['company_name'] ??= $data['supplier_name'];
         $data['city'] ??= 'N/A';
@@ -38,6 +40,25 @@ class SupplierController extends Controller
         return Supplier::create($this->fillEmpty($data, true));
     }
 
+    /**
+     * Client list 8-12-2026 points 1 / 5 — a supplier added by name only
+     * (details filled in later on Setups > Supplier). Name must be unique.
+     */
+    public static function createByName(string $name): Supplier
+    {
+        $self = new self;
+
+        return Supplier::create($self->fillEmpty([
+            'supplier_name' => $name,
+            'supplier_code' => Numbering::code('supplier'),
+            'company_name' => $name,
+            'city' => 'N/A',
+            'country' => 'N/A',
+            'currency' => 'PKR',
+            'status' => 'Active',
+        ], true));
+    }
+
     public function show(Supplier $supplier)
     {
         return $supplier->load(['contactPersons', 'attachments', 'livestockSupplyRecords', 'quotations', 'purchaseOrders']);
@@ -45,7 +66,14 @@ class SupplierController extends Controller
 
     public function update(Request $request, Supplier $supplier)
     {
-        $data = $request->validate($this->rules($supplier->id));
+        // Client list 8-12-2026 point 1 — a supplier's name must be its own;
+        // checked only when the name changes, so a pair of same-name
+        // suppliers made before this rule can still be edited.
+        $renamed = mb_strtolower(trim((string) $request->input('supplier_name'))) !== mb_strtolower(trim((string) $supplier->supplier_name));
+        $data = $request->validate($this->rules($supplier->id, $renamed));
+        if (isset($data['supplier_name'])) {
+            $data['supplier_name'] = trim($data['supplier_name']);
+        }
         $supplier->update($this->fillEmpty($data, false));
 
         return $supplier;
@@ -112,13 +140,14 @@ class SupplierController extends Controller
         return $data;
     }
 
-    private function rules(?int $ignoreId = null): array
+    private function rules(?int $ignoreId = null, bool $checkName = true): array
     {
         return [
             'supplier_code' => ['nullable', 'string', 'max:255', Rule::unique('suppliers', 'supplier_code')->ignore($ignoreId)],
             'supplier_type' => ['nullable', 'string', 'max:255'],
             'company_name' => ['nullable', 'string', 'max:255'],
-            'supplier_name' => ['required', 'string', 'max:255'],
+            'supplier_name' => array_merge(['required', 'string', 'max:255'],
+                $checkName ? [UniqueName::rule(Supplier::class, $ignoreId, [], 'supplier_name')] : []),
             'contact_person' => ['nullable', 'string', 'max:255'],
             'cnic_or_registration_no' => ['nullable', 'string', 'max:255'],
             'mobile' => ['nullable', 'string', 'max:11', 'regex:/^[0-9]+$/'],

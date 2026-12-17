@@ -26,7 +26,7 @@ class CarcassInProgressTest extends TestCase
             'slaughter_record_id' => $slaughterId, 'carcass_animal_id' => '01/A', 'hanging_weight' => 40,
             'manual_override' => true, 'weight_date_time' => '2026-12-01 10:00:00', 'scale_id' => 'N/A', 'left_fore_quarter' => 40, 'right_fore_quarter' => 0,
             'left_hind_quarter' => 0, 'right_hind_quarter' => 0, 'final_carcass_weight' => 40,
-            'piece_weight_locks' => ['FQ1' => true], 'in_progress' => true,
+            'piece_weight_locks' => ['FQ2' => true], 'in_progress' => true, 'hook_weight' => 2.3, // FQ2 = left fore (40 kg)
         ];
 
         $id = $this->postJson('/api/carcass-weight-records', $body)->assertCreated()->assertJsonPath('in_progress', true)->json('id');

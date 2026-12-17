@@ -41,6 +41,8 @@ class NotificationController extends Controller
 
     public function markRead(AppNotification $notification)
     {
+        // 15 Dec 2026 — only your own (or an everyone) notification.
+        abort_if($notification->user_id !== null && (int) $notification->user_id !== (int) auth()->id(), 404);
         $notification->update(['read' => true]);
 
         return $notification;
@@ -57,6 +59,7 @@ class NotificationController extends Controller
 
     public function destroy(AppNotification $notification)
     {
+        abort_if($notification->user_id !== null && (int) $notification->user_id !== (int) auth()->id(), 404);
         $notification->delete();
 
         return response()->noContent();
